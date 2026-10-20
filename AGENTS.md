@@ -382,6 +382,29 @@ Administra alias de red IP en máquinas que no están activas en BOCA (entorno d
 
 ---
 
+## ⚙️ Variable de entorno ANSIBLE_CENTER_PATH
+
+Antes de ejecutar cualquier playbook, `ANSIBLE_CENTER_PATH` debe apuntar a
+`../ansible-center-boca` (el repo privado de datos del centro, hermano de
+este repo). Los scripts de `scripts/` (ver `scripts/SCRIPTS_HOWTO.md`) y
+`scripts/run_playbook.sh` la usan para localizar `inventories/`,
+`available_networks.json`, los ficheros de MACs y el `ansible.cfg` real del
+centro.
+
+**Comprobar antes de cada ejecución de playbooks**:
+```bash
+echo "ANSIBLE_CENTER_PATH: ${ANSIBLE_CENTER_PATH:-<no definida>}"
+test -d "${ANSIBLE_CENTER_PATH:-}" && echo "✅ Ruta válida" || echo "❌ Ruta no encontrada o variable sin definir"
+```
+
+Si no está definida o apunta a una ruta inexistente, exportarla antes de
+lanzar `ansible-playbook` o `run_playbook.sh`:
+```bash
+export ANSIBLE_CENTER_PATH="../ansible-center-boca"
+```
+
+---
+
 ## 🚀 Ejecución General
 
 ### Ejecutar todos los playbooks en orden
