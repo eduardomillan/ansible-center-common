@@ -382,6 +382,76 @@ Administra alias de red IP en máquinas que no están activas en BOCA (entorno d
 
 ---
 
+## 🏷️ Generación de `macs_inventari.txt` (ficheros de MACs para el inventario)
+
+**Propósito**: Documentar cómo se obtiene el fichero `inventories/macs_inventari.txt`
+(consumido por `scripts/` según `scripts/SCRIPTS_HOWTO.md` para generar inventarios,
+convertir a ClusterSSH, verificar MAC/IP, etc.) a partir de una fuente de datos externa
+(típicamente una hoja de cálculo de inventario del centro).
+
+**Importante**: lo que sigue es el **procedimiento general**, no algo ligado a un
+fichero concreto. La fuente puede ser cualquier hoja de cálculo (`.ods`, `.xlsx`, CSV...)
+y la extracción puede hacerse con cualquier script; lo que debe mantenerse estable es el
+**formato de salida** y las **reglas de generación de MAC/nombre** descritas abajo, para
+que cualquier origen de datos produzca un `macs_inventari.txt` compatible con los
+playbooks y scripts de este proyecto.
+
+### Formato de salida
+
+Fichero de texto plano, una máquina por línea, separado por comas:
+
+```
+MAC,nombre
+```
+
+- **MAC**: en mayúsculas y con los 6 bytes separados por `:` (`B4:2E:99:44:1C:9B`), o uno
+  de los valores centinela `no-mac` / `wrong-mac` (ver reglas más abajo). Estos centinelas
+  **no cuentan como MAC real** a efectos de unicidad.
+- **nombre**: nombre de host. Debe ser único en todo el fichero.
+
+### Reglas de generación (aplicables a cualquier fuente de datos)
+
+1. **Qué se incluye**: toda fila que represente una máquina real inventariada (por
+   ejemplo, que tenga número de serie), independientemente de si tiene MAC o nombre.
+2. **MAC válida**: se normaliza extrayendo únicamente los caracteres hexadecimales del
+   campo origen; si resultan exactamente 12 (6 bytes), se formatea como
+   `XX:XX:XX:XX:XX:XX` en mayúsculas. Esto corrige automáticamente separadores
+   inconsistentes o erróneos (p. ej. un `.` en vez de `:`).
+3. **Sin MAC o MAC inválida/incompleta**: si el campo MAC está vacío, es un marcador
+   (`-`) o no contiene 12 hexadecimales (MAC incompleta), se escribe el valor
+   `no-mac`. Este valor puede repetirse en varias filas: no se considera una MAC
+   duplicada.
+4. **MAC en conflicto real** (la misma MAC aparece en dos filas que son máquinas físicas
+   distintas, p. ej. número de serie distinto): es un error de la fuente, no un alias
+   legítimo. La fila con los datos menos fiables (placeholders como `?` en
+   ID/Nº de serie) se marca como `wrong-mac` en vez de con la MAC real, y la fila con
+   datos completos conserva la MAC. `wrong-mac` tampoco cuenta como MAC duplicada y debe
+   revisarse y corregirse en la fuente cuando sea posible.
+5. **Sin nombre**: si la máquina no tiene nombre propio en la fuente (campo vacío o `-`),
+   se usa `host-ID`, donde `ID` son los **tres últimos bytes de la MAC**, juntos y en
+   mayúsculas (sin separador). Ejemplo: MAC `B4:2E:99:44:1C:9B` → `host-441C9B`.
+6. **Nombres duplicados**: si varias filas comparten el mismo nombre base (de origen o
+   generado por la regla anterior), se añade a **cada una** el sufijo `-ID`:
+   - Si la fila tiene una MAC real, `ID` son los tres últimos bytes de la MAC (como en
+     la regla 5).
+   - Si la fila no tiene MAC (`no-mac`/`wrong-mac`), `ID` son los **4 últimos
+     caracteres del número de serie**, en mayúsculas.
+   - Si tampoco hay número de serie usable (p. ej. `?`), se usa un identificador de
+     respaldo basado en la fila de origen (p. ej. `ROW<n>`) y debe tratarse como aviso de
+     datos a corregir en la fuente.
+7. **Invariante final**: no puede haber ningún nombre de host repetido, ni ninguna MAC
+   real repetida, en todo el fichero. Los valores centinela `no-mac` y `wrong-mac` son la
+   única excepción permitida a la unicidad de MAC.
+
+**Ejemplo de referencia**: el inventario de noviembre de 2026 del IES Bocairent
+(`Inventari TIC CENTRE NOV-26.ods`, hoja `ORDINADORS`) se procesó extrayendo el
+`content.xml` del `.ods` (es un zip) y parseándolo con `xml.etree.ElementTree`, mapeando
+las columnas `Nom` y `MAC` de la hoja a las reglas anteriores. Cualquier otro origen
+(otra hoja, otro centro, otro formato) debe seguir produciendo un `macs_inventari.txt`
+que cumpla las mismas reglas 1-7.
+
+---
+
 ## ⚙️ Variable de entorno ANSIBLE_CENTER_PATH
 
 Antes de ejecutar cualquier playbook, `ANSIBLE_CENTER_PATH` debe apuntar a

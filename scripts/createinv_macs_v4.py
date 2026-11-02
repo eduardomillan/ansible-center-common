@@ -235,29 +235,58 @@ def obtener_red(parametro_red):
     print("   - Formato CIDR: 192.168.1.0/24, 10.0.0.0/16, etc.", file=sys.stderr)
     sys.exit(1)
 
+SENTINELS_SIN_MAC = {'no-mac', 'wrong-mac'}
+
 def cargar_macs_desde_archivo(archivo_macs):
-    """Carga las MAC addresses desde un archivo, incluyendo hostnames si existen"""
+    """Carga las MAC addresses desde un archivo, incluyendo hostnames si existen.
+
+    Acepta dos formatos de línea:
+      - Separado por espacios: MAC [IP] [HOSTNAME]
+      - Separado por comas: MAC,HOSTNAME (sin IP; se resuelve siempre vía nmap)
+    Las MAC con valor centinela "no-mac"/"wrong-mac" (ver AGENTS.md, sección
+    "Generación de macs_inventari.txt") indican que el origen no tiene una MAC
+    fiable para ese equipo: se omiten con un aviso informativo, no como error.
+    """
     equipos = []
     try:
         with open(archivo_macs, 'r') as f:
             for linea_num, linea in enumerate(f, 1):
                 linea = linea.strip()
-                if linea and not linea.startswith('#'):
+                if not linea or linea.startswith('#'):
+                    continue
+
+                es_formato_coma = ',' in linea
+                if es_formato_coma:
+                    partes = [p.strip() for p in linea.split(',')]
+                else:
                     partes = linea.split()
-                    if partes:
-                        mac = partes[0].strip().upper()
-                        if len(mac) == 17 and ':' in mac:
-                            # Extraer IP si existe (segunda columna)
-                            ip_original = partes[1] if len(partes) > 1 else ""
-                            # Extraer hostname si existe (tercera columna o más)
-                            hostname = partes[2] if len(partes) > 2 else f"equipo-{mac.replace(':', '-').lower()}"
-                            equipos.append({
-                                'mac': mac,
-                                'ip_original': ip_original,
-                                'host_name': hostname
-                            })
-                        else:
-                            print(f"Advertencia: Formato MAC inválido en línea {linea_num}: {linea}", file=sys.stderr)
+                if not partes:
+                    continue
+
+                mac_token = partes[0].strip()
+                if mac_token.lower() in SENTINELS_SIN_MAC:
+                    hostname = partes[1] if len(partes) > 1 else f"equipo-sin-mac-linea{linea_num}"
+                    print(f"ℹ️  {hostname}: sin MAC conocida en origen ('{mac_token}'), omitido del escaneo", file=sys.stderr)
+                    continue
+
+                mac = mac_token.upper()
+                if len(mac) == 17 and ':' in mac:
+                    if es_formato_coma:
+                        # Formato MAC,HOSTNAME: no hay columna de IP
+                        ip_original = ""
+                        hostname = partes[1] if len(partes) > 1 else f"equipo-{mac.replace(':', '-').lower()}"
+                    else:
+                        # Extraer IP si existe (segunda columna)
+                        ip_original = partes[1] if len(partes) > 1 else ""
+                        # Extraer hostname si existe (tercera columna o más)
+                        hostname = partes[2] if len(partes) > 2 else f"equipo-{mac.replace(':', '-').lower()}"
+                    equipos.append({
+                        'mac': mac,
+                        'ip_original': ip_original,
+                        'host_name': hostname
+                    })
+                else:
+                    print(f"Advertencia: Formato MAC inválido en línea {linea_num}: {linea}", file=sys.stderr)
     except FileNotFoundError:
         print(f"Error: Archivo {archivo_macs} no encontrado", file=sys.stderr)
         sys.exit(1)

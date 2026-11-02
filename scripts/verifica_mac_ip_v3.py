@@ -198,18 +198,32 @@ def escanear_red_completa(network):
         return {}
 
 def procesar_archivo(archivo_entrada):
-    """Lee el archivo con MAC, IP y hosts"""
+    """Lee el archivo con MAC, IP y hosts.
+
+    Esta herramienta comprueba si una IP ya conocida sigue siendo correcta, así
+    que necesita esa IP en el propio fichero (formato MAC IP [HOST]). El formato
+    MAC,HOSTNAME (sin IP; ver AGENTS.md, sección "Generación de macs_inventari.txt")
+    no aporta nada que verificar: esas líneas se detectan y se omiten con un
+    aviso, en vez de tratarse como una IP vacía o un error de formato.
+    """
     equipos = []
     with open(archivo_entrada, 'r') as f:
         for linea in f:
             linea = linea.strip()
-            if linea:
-                partes = linea.split()
-                if len(partes) >= 2:
-                    mac = partes[0].upper()
-                    ip_esperada = partes[1]
-                    host = partes[2] if len(partes) >= 3 else ""
-                    equipos.append({'mac': mac, 'ip_esperada': ip_esperada, 'host': host})
+            if not linea or linea.startswith('#'):
+                continue
+            if ',' in linea:
+                print(f"Aviso: '{linea}' usa formato MAC,nombre sin IP; esta herramienta verifica "
+                      f"una IP ya conocida y no puede comprobar nada sin ella. Genera antes un "
+                      f"inventory con createinv_macs_v4.py si quieres resolver su IP. Línea omitida.",
+                      file=sys.stderr)
+                continue
+            partes = linea.split()
+            if len(partes) >= 2:
+                mac = partes[0].upper()
+                ip_esperada = partes[1]
+                host = partes[2] if len(partes) >= 3 else ""
+                equipos.append({'mac': mac, 'ip_esperada': ip_esperada, 'host': host})
     return equipos
 
 def mostrar_ayuda():

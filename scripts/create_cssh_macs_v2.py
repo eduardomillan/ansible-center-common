@@ -35,14 +35,23 @@ def macs_to_cssh(macs_file, group_name="grupo"):
         line = line.strip()
         if not line or line.startswith('#') or 'DOWN' in line:
             continue
-            
+
+        if ',' in line:
+            # Formato MAC,HOSTNAME (sin IP; ver AGENTS.md, seccion "Generacion
+            # de macs_inventari.txt"). ClusterSSH necesita una IP para
+            # conectar, que este formato no trae: se omite con aviso en vez
+            # de intentar construir un host sin direccion.
+            print(f"Aviso: '{line}' usa formato MAC,nombre sin IP; ClusterSSH necesita una IP "
+                  f"para conectar. Genera antes un inventory con createinv_macs_v4.py. Línea omitida.")
+            continue
+
         # Extraer MAC, IP y nombre
         parts = line.split()
         if len(parts) >= 3:
             mac = parts[0]
             ip = parts[1]
             name = parts[2]
-            
+
             # Limpiar el nombre (remover caracteres no válidos)
             clean_name = re.sub(r'[^a-zA-Z0-9_-]', '', name)
             if clean_name:

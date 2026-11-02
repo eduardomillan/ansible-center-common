@@ -101,7 +101,8 @@ python3 createinv_macs_v4.py                                 # ver ayuda
 ```
 
 **Comportamiento**:
-- Lee líneas `MAC [IP] [HOSTNAME]`; si falta el hostname, genera uno automático (`equipo-<mac>`).
+- Lee líneas `MAC [IP] [HOSTNAME]` (separadas por espacios) **o** `MAC,HOSTNAME` (separadas por coma, sin IP — formato de `macs_inventari.txt`; ver `AGENTS.md`, sección "Generación de `macs_inventari.txt`"), detectando automáticamente cuál de los dos usa cada línea; si falta el hostname, genera uno automático (`equipo-<mac>`).
+- Las MAC con valor `no-mac`/`wrong-mac` (equipos sin MAC fiable en el origen) se omiten con un aviso informativo (no se cuentan como error de formato).
 - Acepta como red a escanear tanto nombres predefinidos — cargados desde `inventories/available_networks.json` (ver nota al principio de este documento) — como cualquier red en formato **CIDR** (ej. `10.0.0.0/16`), validando el formato.
 - Requiere permisos sudo (los comprueba con `sudo -n true` antes de lanzar `nmap`).
 - La clave de cada host en el inventario es el **hostname**; la IP se asigna a la variable estándar `ansible_host`, y se añaden `mac_address`/`host_name` como variables adicionales.
@@ -127,6 +128,7 @@ python3 verifica_mac_ip_v3.py                                      # ver ayuda
 **Comportamiento**:
 - Acepta como red a escanear nombres predefinidos — cargados desde `inventories/available_networks.json` (ver nota al principio de este documento) — o cualquier CIDR libre.
 - Escanea una sola vez la red indicada (con `sudo nmap -sn`, igual que `createinv_macs_v4.py`, para asegurar que se detectan direcciones MAC vía ARP aunque el script no se haya invocado ya como root) y construye un mapa MAC→IP. Si no detecta ninguna MAC pese a tener equipos que verificar, avisa explícitamente de que puede ser un problema de privilegios o de alcance de red (ARP no atraviesa routers), en vez de limitarse a marcar todo como "no encontrado" sin explicación.
+- Necesita que el fichero de entrada ya traiga una IP por equipo (es lo que verifica); el formato `MAC,HOSTNAME` sin IP (`macs_inventari.txt`) no aporta nada que comprobar, así que esas líneas se detectan y se omiten con un aviso en vez de tratarse como MAC inválida.
 - Para cada equipo del fichero de entrada, compara la IP esperada con la IP actual encontrada: marca como correcta (✅), incorrecta (⚠️, indicando la IP esperada) o no encontrada (❌).
 - Genera `archivo_result.txt` (junto al fichero de entrada ya resuelto, por lo que respeta igualmente `$ANSIBLE_CENTER_PATH`) con el detalle, un resumen de estadísticas y una sección final con los datos actualizados (`MAC IP_ACTUAL HOST`) lista para sustituir al fichero original.
 
@@ -143,6 +145,7 @@ python3 create_cssh_macs_v2.py macs_1fpb_alu.txt biblioteca
 
 **Comportamiento**:
 - Ignora líneas vacías, comentarios (`#`) y líneas con `DOWN`.
+- Necesita una IP por equipo para poder conectar por ClusterSSH; el formato `MAC,HOSTNAME` sin IP (`macs_inventari.txt`) se detecta y se omite con un aviso, en vez de intentar construir un host sin dirección.
 - Agrupa los hosts por prefijo de red (3 primeros octetos de la IP).
 - Para cada grupo, lista los octetos finales entre llaves separados por comas: `grupo prefijo.{10,11,12}` — un formato explícito y predecible, sin intentar compactar en rangos `{inicio..fin}` (lo que evitaría errores si hay huecos en la numeración).
 - Guarda el resultado en `cssh_<nombre_entrada>_generated.txt`.
