@@ -40,6 +40,9 @@
 # sudo python3 createinv_macs_v3.py macs.txt 172.16.0.0/16
 # sudo python3 createinv_macs_v3.py macs.txt 10.0.0.0/8
 #
+# Sin escanear la red (solo MAC y hostname; no requiere sudo)
+# python3 createinv_macs_v4.py macs.txt --sin-escaneo
+#
 # Ver ayuda
 # python3 createinv_macs_v3.py
 #
@@ -381,6 +384,12 @@ def mostrar_ayuda():
     print("  sudo python3 createinv_macs.py macs.txt 10.0.0.0/16", file=sys.stderr)
 
 def main():
+    # --sin-escaneo: no ejecuta nmap (no necesita sudo ni estar en la red del aula):
+    # genera el inventory solo con MAC y hostname, sin ansible_host. Sirve para
+    # playbooks que no se conectan por IP (p. ej. Wake-on-LAN, con equipos apagados).
+    sin_escaneo = '--sin-escaneo' in sys.argv
+    sys.argv = [a for a in sys.argv if a != '--sin-escaneo']
+
     # Procesar parámetros de línea de comandos
     if len(sys.argv) < 2:
         mostrar_ayuda()
@@ -398,7 +407,7 @@ def main():
         print(f"🌐 Usando red por defecto: {network}", file=sys.stderr)
 
     # Verificar permisos de sudo primero
-    if not verificar_sudo():
+    if not sin_escaneo and not verificar_sudo():
         print("❌ Este script requiere permisos de sudo para ejecutar nmap", file=sys.stderr)
         print("💡 Ejecuta con: sudo python3 createinv_macs.py archivo_macs.txt [red]", file=sys.stderr)
         sys.exit(1)
@@ -424,10 +433,13 @@ def main():
     # Crear lista de MACs para buscar
     macs_buscar = [equipo['mac'] for equipo in equipos]
 
-    print(f"🔍 Buscando {len(equipos)} equipos en la red {network}...", file=sys.stderr)
-
-    # Obtener IPs (ahora con sudo) - pasando la red como parámetro
-    mac_ip_map = obtener_ips_por_mac(macs_buscar, network)
+    if sin_escaneo:
+        print(f"⏭️  --sin-escaneo: {len(equipos)} equipos sin resolver IP (solo MAC y hostname)", file=sys.stderr)
+        mac_ip_map = {}
+    else:
+        print(f"🔍 Buscando {len(equipos)} equipos en la red {network}...", file=sys.stderr)
+        # Obtener IPs (ahora con sudo) - pasando la red como parámetro
+        mac_ip_map = obtener_ips_por_mac(macs_buscar, network)
 
     dir_salida = _determinar_directorio_salida()
     inventory_file = os.path.join(dir_salida, f"inventory_{red_etiqueta}_generated.ini")
@@ -439,7 +451,7 @@ def main():
     # Generar inventory INI con hostname como identificador principal
     with open(inventory_file, 'w') as f:
         f.write('# Inventory generado automáticamente\n')
-        f.write(f'# Red escaneada: {network}\n')
+        f.write(f'# Red escaneada: {"(sin escaneo)" if sin_escaneo else network}\n')
         f.write(f'# Archivo fuente: {archivo_macs}\n\n')
 
         f.write('[devices]\n')
@@ -455,6 +467,10 @@ def main():
                 f.write(f'{host_name} ansible_host={ip} mac_address={mac} host_name={host_name}\n')
                 encontradas += 1
                 print(f"✅ Encontrado: {mac} -> {host_name} ({ip})", file=sys.stderr)
+            elif sin_escaneo:
+                # Sin escaneo no se busca IP: línea activa solo con MAC y hostname
+                f.write(f'{host_name} mac_address={mac} host_name={host_name}\n')
+                encontradas += 1
             else:
                 # Si no se encuentra, incluir con IP original si existe
                 ip_original = equipo['ip_original']

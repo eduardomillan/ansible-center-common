@@ -24,6 +24,9 @@
 #                      y genera el inventory a partir de ese resultado.
 #                      Requiere ejecutar este script como root (sudo/sudo -E),
 #                      igual que obtener_macs_ip_red.sh.
+#   --sin-escaneo     Con --macs: no ejecuta nmap (no hace falta sudo ni estar en la
+#                      red del aula); el inventory lleva solo MAC y hostname. Útil
+#                      para Wake-on-LAN, donde los equipos están apagados.
 #   --red RED         Red a usar con --macs/--discover: nombre de
 #                      available_networks.json, CIDR, o LOCAL. Opcional (cada
 #                      script usa su propio valor por defecto si se omite).
@@ -58,6 +61,7 @@ Uso:
   --macs ARCH       Genera el inventory desde ese fichero de MACs
   --discover        Escanea la red en vivo primero y genera el inventory a partir del resultado
   --red RED         Red a usar en --macs/--discover (opcional)
+  --sin-escaneo     Con --macs: sin nmap ni sudo; inventory solo con MAC y hostname
   --                Todo lo siguiente se reenvía a ansible-playbook
 
 Ejemplos:
@@ -124,7 +128,7 @@ extraer_ruta_salida() {
 }
 
 main() {
-    local playbook_rel="" red="" modo="" macs_arg="" inventory_arg=""
+    local playbook_rel="" red="" modo="" macs_arg="" inventory_arg="" sin_escaneo=""
     local -a extra_args=()
 
     while [ "$#" -gt 0 ]; do
@@ -134,6 +138,7 @@ main() {
             --inventory) modo="inventory"; inventory_arg="${2:-}"; shift 2 ;;
             --macs) modo="macs"; macs_arg="${2:-}"; shift 2 ;;
             --discover) modo="discover"; shift ;;
+            --sin-escaneo) sin_escaneo="--sin-escaneo"; shift ;;
             --) shift; extra_args=("$@"); break ;;
             -h|--help) mostrar_uso; exit 0 ;;
             *) echo "❌ Error: argumento no reconocido: $1" >&2; mostrar_uso; exit 1 ;;
@@ -207,7 +212,7 @@ main() {
             trap 'rm -rf -- "$TMP_INV_DIR"' EXIT
             export ANSIBLE_CENTER_TMPDIR="$TMP_INV_DIR"
             local log2 estado2
-            log2="$(ejecutar_con_log python3 "$SCRIPT_DIR/createinv_macs_v4.py" "$macs_file" ${red:+"$red"})"
+            log2="$(ejecutar_con_log python3 "$SCRIPT_DIR/createinv_macs_v4.py" "$macs_file" ${red:+"$red"} ${sin_escaneo:+"$sin_escaneo"})"
             estado2=$?
             inventory_path="$(extraer_ruta_salida "$log2")"
             rm -f "$log2"
