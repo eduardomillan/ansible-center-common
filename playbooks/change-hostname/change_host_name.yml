@@ -31,6 +31,16 @@
         replace: "{{ host_name }}"
       when: current_hostname.stdout | trim != host_name
 
+    # Garantiza que 127.0.1.1 apunte siempre al hostname nuevo, aunque /etc/hosts
+    # contuviera otro nombre distinto del hostname actual (p. ej. el de la imagen
+    # original) o no tuviera esa línea.
+    - name: Ensure 127.0.1.1 maps to the new hostname
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1\t{{ host_name }}"
+        insertafter: '^127\.0\.0\.1\s'
+
     - name: Display new hostname
       ansible.builtin.debug:
         msg: "The new hostname is {{ host_name }}"

@@ -1,0 +1,49 @@
+---
+# Crea un usuario con los mismos grupos secundarios que el usuario "lliurex"
+# de cada equipo (los grupos se leen del propio equipo, no van fijos).
+#
+# Uso:
+#   ansible-playbook -i <inventario> create_user_like_lliurex.yml \
+#     -e new_user=genymotion -e new_user_password=... -u me.millan --ask-become-pass
+- name: Crear usuario con los mismos grupos que lliurex
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    reference_user: lliurex
+    new_user_shell: /bin/bash
+
+  pre_tasks:
+    - name: Validar variables obligatorias
+      ansible.builtin.assert:
+        that:
+          - new_user is defined and new_user | length > 0
+          - new_user_password is defined and new_user_password | length > 0
+        quiet: true
+
+  tasks:
+    - name: Leer grupos del usuario de referencia
+      ansible.builtin.command: "id -Gn {{ reference_user }}"
+      register: ref_groups
+      changed_when: false
+
+    - name: Calcular grupos secundarios (sin el grupo primario)
+      ansible.builtin.set_fact:
+        new_groups: "{{ ref_groups.stdout.split() | difference([reference_user]) }}"
+
+    - name: Crear o actualizar usuario
+      ansible.builtin.user:
+        name: "{{ new_user }}"
+        password: "{{ new_user_password | password_hash('sha512', ((inventory_hostname ~ new_user) | hash('md5'))[:16]) }}"
+        shell: "{{ new_user_shell }}"
+        groups: "{{ new_groups | join(',') }}"
+        append: true
+        create_home: true
+        comment: "{{ new_user }}"
+        update_password: on_create
+      no_log: true
+      register: user_result
+
+    - name: Resumen
+      ansible.builtin.debug:
+        msg: "{{ new_user }}: {{ 'creado' if user_result.changed else 'ya existía y sin cambios' }}; grupos: {{ new_groups | join(', ') }}"

@@ -35,7 +35,9 @@ Documentación detallada de todos los playbooks Ansible disponibles en este proy
 **Descripción**:
 Automatiza el cambio de hostname en máquinas Linux. Actualiza:
 - Archivo `/etc/hostname`
-- Archivo `/etc/hosts`
+- Archivo `/etc/hosts` (sustituye el hostname anterior y fija siempre
+  `127.0.1.1` al nombre nuevo, aunque `/etc/hosts` conservara el nombre de la imagen
+  original o no tuviera esa línea)
 - Configuración actual del sistema
 
 **Uso**:
@@ -86,6 +88,21 @@ ansible-playbook playbooks/create-lliurex-user/main.yml \
 **Requisitos**:
 - Acceso sudo
 - Sistema operativo compatible con LliureX
+
+**Variante `create_user_like_lliurex.yml`**: crea un usuario con los **mismos grupos
+secundarios que el usuario `lliurex` de cada equipo** (los lee con `id -Gn lliurex` en
+cada máquina, así no hay lista fija que se desfase: p. ej. `dialout` o `vboxusers` no
+están en todos los equipos). Con `update_password: on_create` no cambia la contraseña de
+un usuario que ya existe.
+```bash
+ansible-playbook playbooks/create-lliurex-user/create_user_like_lliurex.yml \
+  -i inventories/inventory.ini -u me.millan --ask-become-pass \
+  -e new_user=<usuario> -e new_user_password=<contraseña>
+```
+- `new_user`, `new_user_password`: obligatorias.
+- `reference_user` (por defecto `lliurex`): usuario del que se copian los grupos.
+- Si Ansible falla con `cannot import name 'environmentfilter'`, hay un `jinja2` en
+  `~/.local` que choca con el de Ansible: lanzar con `PYTHONNOUSERSITE=1`.
 
 ---
 
