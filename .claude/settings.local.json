@@ -1,5 +1,0 @@
-{
-  "env": {
-    "ANSIBLE_CENTER_PATH": "../ansible-center-boca"
-  }
-}

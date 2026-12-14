@@ -19,7 +19,7 @@ Los scripts están ordenados a continuación según el orden lógico en que se u
 1. [obtener_macs_ip_red.sh](#obtener_macs_ip_redsh)
 2. [createinv_macs_v4.py](#createinv_macs_v4py)
 3. [verifica_mac_ip_v3.py](#verifica_mac_ip_v3py)
-4. [create_cssh_macs_v2.py](#create_cssh_macs_v2py)
+4. [create_cssh_macs_dynamic.py](#create_cssh_macs_dynamicpy)
 5. [fix_ssh_keys.sh](#fix_ssh_keyssh)
 
 ---
@@ -31,7 +31,7 @@ Los scripts están ordenados a continuación según el orden lógico en que se u
 | 1 | `obtener_macs_ip_red.sh` | Bash | Escaneo de red MACROLAN/LAN (`available_networks.json`) o autodetectada → lista MAC/IP | Sí (nmap) | `[LOCAL\|NOMBRE_RED\|CIDR]` (opcional) | `macs/macs_<RED>_temp.txt` (en `$ANSIBLE_CENTER_PATH` o en el directorio actual) |
 | 2 | `createinv_macs_v4.py` | Python | Inventario Ansible INI a partir de MACs (clave = hostname, IP en `ansible_host`), red predefinida o CIDR libre | Sí | `macs.txt [red\|CIDR]` | `/tmp/ansible-center-XXXXXX/inventory_<RED>_generated.ini` (temporal, se descarta) |
 | 3 | `verifica_mac_ip_v3.py` | Python | Comprueba si las IPs de un fichero MAC/IP/HOST siguen siendo correctas, red predefinida o CIDR libre | Sí (nmap) | `archivo.txt [red]` | `archivo_result.txt` |
-| 4 | `create_cssh_macs_v2.py` | Python | MACs/IPs → fichero ClusterSSH, agrupado por prefijo de IP con formato de lista `{a,b,c}` | No | `macs.txt [grupo]` | `cssh_<archivo>_generated.txt` |
+| 4 | `create_cssh_macs_dynamic.py` | Python | MACs/IPs → fichero ClusterSSH, agrupado por prefijo de IP con formato de lista `{a,b,c}` | No | `macs.txt [grupo]` | `/tmp/ansible-center-XXXXXX/cssh_<archivo>_generated.txt` (temporal) |
 | 5 | `fix_ssh_keys.sh` | Bash | Purga y regenera entradas de `known_hosts` para una red /24 | Sí (nmap, ssh-keyscan) | `<red_base> (ej. 192.168.1.0)` | Actualiza `~/.ssh/known_hosts` (+ backup) |
 
 ---
@@ -49,7 +49,7 @@ Flujo recomendado de principio a fin, desde que no se conoce nada de la red hast
 3. **Mantenimiento periódico** → `verifica_mac_ip_v3.py macs.txt [red]`
    Con el tiempo, en redes DHCP las IPs pueden cambiar de equipo. Este script se ejecuta periódicamente para detectarlo y regenerar los datos actualizados (`archivo_result.txt`), que pueden volver a alimentar el paso 2.
 
-4. **Acceso interactivo** → `create_cssh_macs_v2.py macs.txt grupo`
+4. **Acceso interactivo** → `create_cssh_macs_dynamic.py macs.txt grupo`
    Cuando se necesita abrir sesión en varias máquinas a la vez (por ejemplo, para revisar algo manualmente), este script genera el fichero de configuración para abrir una sesión ClusterSSH a todo un grupo.
 
 5. **Solucionar avisos SSH** → `fix_ssh_keys.sh <red_base>`
@@ -136,13 +136,13 @@ python3 verifica_mac_ip_v3.py                                      # ver ayuda
 
 ---
 
-## create_cssh_macs_v2.py
+## create_cssh_macs_dynamic.py
 
 **Propósito**: Convierte un fichero de MACs (formato `MAC IP HOST`) en un fichero de configuración para [ClusterSSH](https://github.com/duncs/clusterssh) (`cssh -c archivo.txt grupo`), agrupando los hosts por los 3 primeros octetos de su IP.
 
 **Uso**:
 ```bash
-python3 create_cssh_macs_v2.py macs_1fpb_alu.txt biblioteca
+python3 create_cssh_macs_dynamic.py macs_1fpb_alu.txt biblioteca
 ```
 
 **Comportamiento**:
@@ -150,7 +150,9 @@ python3 create_cssh_macs_v2.py macs_1fpb_alu.txt biblioteca
 - Necesita una IP por equipo para poder conectar por ClusterSSH; el formato `MAC,HOSTNAME` sin IP (`macs_inventari.txt`) se detecta y se omite con un aviso, en vez de intentar construir un host sin dirección.
 - Agrupa los hosts por prefijo de red (3 primeros octetos de la IP).
 - Para cada grupo, lista los octetos finales entre llaves separados por comas: `grupo prefijo.{10,11,12}` — un formato explícito y predecible, sin intentar compactar en rangos `{inicio..fin}` (lo que evitaría errores si hay huecos en la numeración).
-- Guarda el resultado en `cssh_<nombre_entrada>_generated.txt`.
+- Guarda el resultado en `cssh_<nombre_entrada>_generated.txt` dentro de un directorio temporal en `/tmp` (`ansible-center-XXXXXX`, modo 700; si corre bajo `sudo`, pasa a ser del usuario que invocó sudo). Si `ANSIBLE_CENTER_TMPDIR` apunta a un directorio existente, usa ese. La ruta sale en la salida del script. Es temporal: bórralo cuando ya no lo necesites.
+- Muestra también el contenido por pantalla.
+- `csshs/cssh_macs_aula_alu_sample.txt` en el repo es solo un ejemplo del formato de salida.
 
 ---
 

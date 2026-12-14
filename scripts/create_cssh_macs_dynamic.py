@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 Script para convertir archivo de MACs a formato CSSH
-Uso: python create_cssh_macs.py archivo_macs.txt [nombre_grupo]
+Uso: python create_cssh_macs_dynamic.py archivo_macs.txt [nombre_grupo]
 """
 
 import os
 import sys
 import re
+import tempfile
 
 def macs_to_cssh(macs_file, group_name="grupo"):
     """
@@ -106,11 +107,31 @@ def macs_to_cssh(macs_file, group_name="grupo"):
     
     return cssh_content
 
+def _determinar_directorio_salida():
+    """Directorio TEMPORAL donde guardar el fichero ClusterSSH (en /tmp).
+
+    Igual que createinv_macs_v4.py: usa $ANSIBLE_CENTER_TMPDIR si apunta a un
+    directorio existente; si no, crea uno nuevo y privado (modo 700) bajo el
+    directorio temporal del sistema. Bajo sudo, lo pasa al usuario que invocó
+    sudo para que pueda leerlo y borrarlo.
+    """
+    dir_env = os.environ.get('ANSIBLE_CENTER_TMPDIR')
+    if dir_env and os.path.isdir(dir_env):
+        return dir_env
+    directorio = tempfile.mkdtemp(prefix='ansible-center-', dir=tempfile.gettempdir())
+    sudo_uid, sudo_gid = os.environ.get('SUDO_UID'), os.environ.get('SUDO_GID')
+    if sudo_uid and sudo_gid:
+        try:
+            os.chown(directorio, int(sudo_uid), int(sudo_gid))
+        except (OSError, ValueError):
+            pass
+    return directorio
+
 def main():
     if len(sys.argv) < 2:
-        print("Uso: python macs_to_cssh.py archivo_macs.txt [nombre_grupo]")
-        print("Ejemplo: python macs_to_cssh.py macs_1fpb_alu.txt")
-        print("Ejemplo: python macs_to_cssh.py macs_1fpb_alu.txt biblioteca")
+        print("Uso: python create_cssh_macs_dynamic.py archivo_macs.txt [nombre_grupo]")
+        print("Ejemplo: python create_cssh_macs_dynamic.py macs_1fpb_alu.txt")
+        print("Ejemplo: python create_cssh_macs_dynamic.py macs_1fpb_alu.txt biblioteca")
         sys.exit(1)
     
     macs_file = sys.argv[1]
@@ -124,11 +145,11 @@ def main():
     cssh_content = macs_to_cssh(macs_file, group_name)
     
     if cssh_content:
-        # Generar nombre de archivo de salida (solo el nombre base, sin
-        # el directorio de macs_file, para no intentar escribir en
-        # subdirectorios que no existen relativos al directorio actual)
+        # Salida TEMPORAL en /tmp (nunca en el repo). Solo el nombre base del
+        # fichero de MACs, para no depender del directorio de macs_file.
         base_name = os.path.basename(macs_file).replace('.txt', '')
-        output_file = f"cssh_{base_name}_generated.txt"
+        output_file = os.path.join(_determinar_directorio_salida(),
+                                   f"cssh_{base_name}_generated.txt")
         
         # Guardar archivo
         try:

@@ -94,7 +94,7 @@ ansible-center-common/
 │   ├── veyon-install/
 │   └── wake-on-lan/
 ├── scripts/                      # Utilidades auxiliares (ver scripts/SCRIPTS_HOWTO.md)
-├── csshs/                        # Ficheros de configuración para ClusterSSH (cssh)
+├── csshs/                        # Ejemplo de fichero ClusterSSH (cssh); los reales se generan en /tmp
 ├── SECURITY.md                   # Guía detallada de seguridad y credenciales
 ├── GRAPHICAL_ENVS.md             # Alternativas de interfaz gráfica para Ansible (AWX, etc.)
 └── SAMPLES.txt                   # Ejemplos sueltos de invocación de ansible-playbook
@@ -320,6 +320,7 @@ Eduardo Millán
 ## 📝 Notas
 
 - Los scripts helper en `scripts/` (generación de inventarios, conversión a ClusterSSH, verificación MAC/IP) facilitan tareas comunes — ver `scripts/SCRIPTS_HOWTO.md` para la documentación de cada uno
+- Los ficheros generados por los scripts (inventory de Ansible y fichero ClusterSSH) son temporales y se escriben en `/tmp` (o en `$ANSIBLE_CENTER_TMPDIR` si está definida), nunca en el repo. `csshs/` solo conserva un ejemplo (`cssh_macs_aula_alu_sample.txt`)
 - Revisar `SAMPLES.txt` para ejemplos sueltos de invocación de `ansible-playbook`
 - Ver `AGENTS.md` para documentación detallada de cada playbook
 - Ver `SECURITY.md` para la guía completa de credenciales, Ansible Vault y autenticación SSH
