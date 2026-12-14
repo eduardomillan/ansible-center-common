@@ -49,3 +49,9 @@ Thumbs.db
 *.tmp
 *.bak
 *.log
+
+# Configuración local de Claude Code (no versionada)
+.claude/settings.local.json
+
+# Resultados de escaneo con datos reales del centro (no versionar)
+playbooks/network-scanner/network_scan_results.txt
