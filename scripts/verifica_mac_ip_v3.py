@@ -74,7 +74,7 @@ def _resolver_ruta_datos(nombre_archivo):
 
     Si `nombre_archivo` existe tal cual (ruta relativa al directorio actual
     o absoluta), se usa sin modificar. Si no, se busca su nombre base dentro
-    de cada inventories/ candidato (ver _rutas_candidatas_inventories), para
+    de macs/ e inventories/ de cada candidato (ver _rutas_candidatas_inventories), para
     poder invocar el script con solo el nombre del fichero aunque los datos
     vivan en otro repo (p. ej. ansible-center-boca vía $ANSIBLE_CENTER_PATH).
     Devuelve la ruta encontrada, o None si no se encuentra en ningún sitio.
@@ -82,11 +82,15 @@ def _resolver_ruta_datos(nombre_archivo):
     if os.path.isfile(nombre_archivo):
         return nombre_archivo
 
+    # Los ficheros de MACs viven en macs/ (hermano de inventories/); se sigue
+    # mirando también inventories/ por compatibilidad con repos antiguos.
     nombre_base = os.path.basename(nombre_archivo)
     for directorio in _rutas_candidatas_inventories():
-        ruta = os.path.join(directorio, nombre_base)
-        if os.path.isfile(ruta):
-            return ruta
+        raiz = os.path.dirname(directorio)
+        for carpeta in (os.path.join(raiz, 'macs'), directorio):
+            ruta = os.path.join(carpeta, nombre_base)
+            if os.path.isfile(ruta):
+                return ruta
 
     return None
 
@@ -257,10 +261,10 @@ def main():
 
     archivo_entrada = _resolver_ruta_datos(archivo_entrada_arg)
     if archivo_entrada is None:
-        print(f"Error: Archivo {archivo_entrada_arg} no encontrado (ni en el directorio actual ni en inventories/ de $ANSIBLE_CENTER_PATH o del repo){_aviso_sudo_sin_preservar_entorno()}")
+        print(f"Error: Archivo {archivo_entrada_arg} no encontrado (ni en el directorio actual ni en macs/ ni inventories/ de $ANSIBLE_CENTER_PATH o del repo){_aviso_sudo_sin_preservar_entorno()}")
         sys.exit(1)
     if archivo_entrada != archivo_entrada_arg:
-        print(f"📂 Usando {archivo_entrada} (resuelto vía inventories/)")
+        print(f"📂 Usando {archivo_entrada} (resuelto vía macs/ o inventories/)")
 
     # Obtener red (parámetro opcional)
     red_parametro = sys.argv[2] if len(sys.argv) == 3 else None

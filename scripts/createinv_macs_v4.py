@@ -5,10 +5,12 @@
 # Cómo usar: sudo python3 createinv_macs.py macs.txt [red]
 #
 # (Necesario ejecutar con sudo porque usa nmap...)
-# Genera inventory_<RED>_generated.ini (p. ej. inventory_MACROLAN_generated.ini),
-# dentro de inventories/: en $ANSIBLE_CENTER_PATH/inventories/ si esa variable
-# está definida, o en inventories/ del directorio actual en caso contrario
-# (se crea el directorio si no existe).
+# Genera inventory_<RED>_generated.ini (p. ej. inventory_MACROLAN_generated.ini).
+# El inventory es TEMPORAL (válido solo para una ejecución): se escribe en /tmp,
+# nunca en el repo. Si la variable ANSIBLE_CENTER_TMPDIR apunta a un directorio
+# existente (así lo hace run_playbook.sh, que lo borra al terminar) se usa ese;
+# si no, se crea un directorio nuevo /tmp/ansible-center-XXXXXX (modo 700) cuya
+# ruta se imprime en la línea RUTA_SALIDA=... y que hay que descartar a mano.
 
 # Usar con Ansible
 # ansible-playbook -i inventory_mac.py macs.txt mi_playbook.yml --ask-become-pass
@@ -48,6 +50,7 @@ import sys
 import os
 import re
 import stat
+import tempfile
 
 # Fallback embebido por si no se encuentra inventories/available_networks.json
 # ni su plantilla inventories/available_networks.sample.json
@@ -92,7 +95,7 @@ def _resolver_ruta_datos(nombre_archivo):
 
     Si `nombre_archivo` existe tal cual (ruta relativa al directorio actual
     o absoluta), se usa sin modificar. Si no, se busca su nombre base dentro
-    de cada inventories/ candidato (ver _rutas_candidatas_inventories), para
+    de macs/ e inventories/ de cada candidato (ver _rutas_candidatas_inventories), para
     poder invocar el script con solo el nombre del fichero aunque los datos
     vivan en otro repo (p. ej. ansible-center-boca vía $ANSIBLE_CENTER_PATH).
     Devuelve la ruta encontrada, o None si no se encuentra en ningún sitio.
@@ -100,11 +103,15 @@ def _resolver_ruta_datos(nombre_archivo):
     if os.path.isfile(nombre_archivo):
         return nombre_archivo
 
+    # Los ficheros de MACs viven en macs/ (hermano de inventories/); se sigue
+    # mirando también inventories/ por compatibilidad con repos antiguos.
     nombre_base = os.path.basename(nombre_archivo)
     for directorio in _rutas_candidatas_inventories():
-        ruta = os.path.join(directorio, nombre_base)
-        if os.path.isfile(ruta):
-            return ruta
+        raiz = os.path.dirname(directorio)
+        for carpeta in (os.path.join(raiz, 'macs'), directorio):
+            ruta = os.path.join(carpeta, nombre_base)
+            if os.path.isfile(ruta):
+                return ruta
 
     return None
 
@@ -149,15 +156,24 @@ ADMIN = "me.millan"
 
 
 def _determinar_directorio_salida():
-    """Directorio donde guardar el inventory generado.
+    """Directorio TEMPORAL donde guardar el inventory generado (en /tmp).
 
-    $ANSIBLE_CENTER_PATH/inventories si esa variable está definida, o
-    inventories/ del directorio actual en caso contrario. Se crea si no
-    existe (mismo criterio que scripts/obtener_macs_ip_red.sh).
+    Usa $ANSIBLE_CENTER_TMPDIR si apunta a un directorio existente (lo crea y
+    lo limpia run_playbook.sh). Si no, crea un directorio nuevo y privado
+    (mkdtemp, modo 700) bajo el directorio temporal del sistema. Si el script
+    corre bajo sudo, el directorio pasa a ser del usuario que invocó sudo para
+    que pueda leer y borrar el inventory después.
     """
-    center_path = os.environ.get('ANSIBLE_CENTER_PATH')
-    directorio = os.path.join(center_path.rstrip('/'), 'inventories') if center_path else 'inventories'
-    os.makedirs(directorio, exist_ok=True)
+    dir_env = os.environ.get('ANSIBLE_CENTER_TMPDIR')
+    if dir_env and os.path.isdir(dir_env):
+        return dir_env
+    directorio = tempfile.mkdtemp(prefix='ansible-center-', dir=tempfile.gettempdir())
+    sudo_uid, sudo_gid = os.environ.get('SUDO_UID'), os.environ.get('SUDO_GID')
+    if sudo_uid and sudo_gid:
+        try:
+            os.chown(directorio, int(sudo_uid), int(sudo_gid))
+        except (OSError, ValueError):
+            pass
     return directorio
 
 def verificar_sudo():
@@ -389,10 +405,10 @@ def main():
 
     archivo_macs = _resolver_ruta_datos(archivo_macs_arg)
     if archivo_macs is None:
-        print(f"Error: Archivo {archivo_macs_arg} no encontrado (ni en el directorio actual ni en inventories/ de $ANSIBLE_CENTER_PATH o del repo){_aviso_sudo_sin_preservar_entorno()}", file=sys.stderr)
+        print(f"Error: Archivo {archivo_macs_arg} no encontrado (ni en el directorio actual ni en macs/ ni inventories/ de $ANSIBLE_CENTER_PATH o del repo){_aviso_sudo_sin_preservar_entorno()}", file=sys.stderr)
         sys.exit(1)
     if archivo_macs != archivo_macs_arg:
-        print(f"📂 Usando {archivo_macs} (resuelto vía inventories/)", file=sys.stderr)
+        print(f"📂 Usando {archivo_macs} (resuelto vía macs/ o inventories/)", file=sys.stderr)
 
     # Obtener permisos del archivo de MACs original
     permisos_originales = obtener_permisos_archivo(archivo_macs)

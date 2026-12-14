@@ -19,6 +19,7 @@
 #   --inventory ARCH  Usa ese inventory .ini directamente (no genera nada).
 #   --macs ARCH       Genera el inventory a partir de ese fichero de MACs
 #                      (createinv_macs_v4.py), con la red indicada en --red.
+#                      El inventory se crea en /tmp y se borra al terminar.
 #   --discover        Escanea la red en vivo primero (obtener_macs_ip_red.sh)
 #                      y genera el inventory a partir de ese resultado.
 #                      Requiere ejecutar este script como root (sudo/sudo -E),
@@ -39,6 +40,9 @@
 #   sudo -E run_playbook.sh --playbook ssh-check/check.yml --discover --red INFOR3 -- --ask-become-pass
 
 set -u
+
+# Directorio temporal del inventory generado (--macs/--discover); se borra al salir.
+TMP_INV_DIR=""
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -196,7 +200,12 @@ main() {
                 fi
             fi
 
-            echo "== Paso 2/3: generar inventory (createinv_macs_v4.py) =="
+            echo "== Paso 2/3: generar inventory temporal en /tmp (createinv_macs_v4.py) =="
+            # El inventory solo vale para esta ejecución: se genera en un directorio
+            # temporal que se borra al salir (trap EXIT), pase lo que pase.
+            TMP_INV_DIR="$(mktemp -d /tmp/ansible-center-XXXXXX)"
+            trap 'rm -rf -- "$TMP_INV_DIR"' EXIT
+            export ANSIBLE_CENTER_TMPDIR="$TMP_INV_DIR"
             local log2 estado2
             log2="$(ejecutar_con_log python3 "$SCRIPT_DIR/createinv_macs_v4.py" "$macs_file" ${red:+"$red"})"
             estado2=$?

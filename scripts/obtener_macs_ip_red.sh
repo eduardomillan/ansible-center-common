@@ -23,13 +23,13 @@
 # available_networks.sample.json NUNCA se usa como fuente real, es solo
 # una plantilla de ejemplo.
 #
-# El resultado se guarda como inventories/macs_<RED>_temp.txt, donde <RED>
+# El resultado se guarda como macs/macs_<RED>_temp.txt, donde <RED>
 # es la red indicada (LOCAL, el nombre de available_networks.json usado, o
 # el propio CIDR si se pasó directamente) o la que se haya resuelto
 # automáticamente (MACROLAN, LAN o LOCAL si fue autodetectada). El
-# directorio inventories/ se busca/crea en:
-#   - $ANSIBLE_CENTER_PATH/inventories/, si la variable está definida.
-#   - ./inventories/ (del directorio actual) en caso contrario.
+# directorio macs/ se busca/crea en:
+#   - $ANSIBLE_CENTER_PATH/macs/, si la variable está definida.
+#   - ./macs/ (del directorio actual) en caso contrario.
 
 rutas_candidatas_inventories() {
     local script_dir
@@ -202,9 +202,9 @@ verificar_root() {
 determinar_directorio_salida() {
     local dir
     if [ -n "${ANSIBLE_CENTER_PATH:-}" ]; then
-        dir="${ANSIBLE_CENTER_PATH%/}/inventories"
+        dir="${ANSIBLE_CENTER_PATH%/}/macs"
     else
-        dir="inventories"
+        dir="macs"
     fi
     mkdir -p "$dir" 2>/dev/null || return 1
     printf '%s\n' "$dir"
@@ -256,7 +256,7 @@ main() {
     if [ -n "${ANSIBLE_CENTER_PATH:-}" ]; then
         echo "💾 Guardando en $archivo_salida (ANSIBLE_CENTER_PATH definida)"
     else
-        echo "💾 Guardando en $archivo_salida (ANSIBLE_CENTER_PATH no definida; usando inventories/ del directorio actual)"
+        echo "💾 Guardando en $archivo_salida (ANSIBLE_CENTER_PATH no definida; usando macs/ del directorio actual)"
     fi
 
     echo "🔍 Escaneando $RED_CIDR con nmap..."

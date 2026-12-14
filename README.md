@@ -170,7 +170,7 @@ ansible_become=yes
 
 ### Variable de entorno `ANSIBLE_CENTER_PATH`
 
-Si trabajas con ambos repos a la vez (este repo público `ansible-center-common` y tu repo privado de datos, p. ej. `ansible-center-boca`) en el mismo equipo, los scripts de `scripts/` (ver `scripts/SCRIPTS_HOWTO.md`) pueden localizar automáticamente tanto el `inventories/available_networks.json` como los ficheros de MACs (`macs_*.txt`) de tu repo privado, sin que tengas que pasar rutas completas cada vez ni ejecutar los scripts desde dentro de ese repo.
+Si trabajas con ambos repos a la vez (este repo público `ansible-center-common` y tu repo privado de datos, p. ej. `ansible-center-boca`) en el mismo equipo, los scripts de `scripts/` (ver `scripts/SCRIPTS_HOWTO.md`) pueden localizar automáticamente tanto el `inventories/available_networks.json` como los ficheros de MACs (`macs_*.txt`, que van en `macs/`) de tu repo privado, sin que tengas que pasar rutas completas cada vez ni ejecutar los scripts desde dentro de ese repo.
 
 Para ello, exporta `ANSIBLE_CENTER_PATH` apuntando a la raíz de tu repo de datos:
 

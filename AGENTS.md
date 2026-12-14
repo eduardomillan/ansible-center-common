@@ -401,7 +401,7 @@ Administra alias de red IP en máquinas que no están activas en BOCA (entorno d
 
 ## 🏷️ Generación de `macs_inventari.txt` (ficheros de MACs para el inventario)
 
-**Propósito**: Documentar cómo se obtiene el fichero `inventories/macs_inventari.txt`
+**Propósito**: Documentar cómo se obtiene el fichero `macs/macs_inventari.txt`
 (consumido por `scripts/` según `scripts/SCRIPTS_HOWTO.md` para generar inventarios,
 convertir a ClusterSSH, verificar MAC/IP, etc.) a partir de una fuente de datos externa
 (típicamente una hoja de cálculo de inventario del centro).
