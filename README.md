@@ -263,7 +263,7 @@ ansible-playbook playbook.yml -i inventories/inventory.ini -l lab_machines
 
 Este proyecto ha sido securizado para **NO contener credenciales en el control de versiones**. Las contraseñas no se almacenan hardcodeadas.
 
-#### Setupeo Inicial
+#### Configuración Inicial
 
 Ejecuta el script de configuración local:
 
