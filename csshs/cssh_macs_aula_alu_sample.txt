@@ -2,5 +2,5 @@
 # Ejemplo de uso: cssh -c archivo_cssh.txt grupo -l usuario
 
 # grupo: equipos del grupo
-grupo 192.0.2.{10,11,12,13,14,15}
+grupo 192.168.1.{10,11,12,13,14,15}
 
