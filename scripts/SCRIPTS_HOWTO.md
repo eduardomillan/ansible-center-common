@@ -21,6 +21,7 @@ Los scripts están ordenados a continuación según el orden lógico en que se u
 3. [verifica_mac_ip_v3.py](#verifica_mac_ip_v3py)
 4. [create_cssh_macs_dynamic.py](#create_cssh_macs_dynamicpy)
 5. [fix_ssh_keys.sh](#fix_ssh_keyssh)
+6. [rename_hosts_by_mac.sh](#rename_hosts_by_macsh)
 
 ---
 
@@ -33,6 +34,7 @@ Los scripts están ordenados a continuación según el orden lógico en que se u
 | 3 | `verifica_mac_ip_v3.py` | Python | Comprueba si las IPs de un fichero MAC/IP/HOST siguen siendo correctas, red predefinida o CIDR libre | Sí (nmap) | `archivo.txt [red]` | `archivo_result.txt` |
 | 4 | `create_cssh_macs_dynamic.py` | Python | MACs/IPs → fichero ClusterSSH, agrupado por prefijo de IP con formato de lista `{a,b,c}` | No | `macs.txt [grupo]` | `/tmp/ansible-center-XXXXXX/cssh_<archivo>_generated.txt` (temporal) |
 | 5 | `fix_ssh_keys.sh` | Bash | Purga y regenera entradas de `known_hosts` para una red /24 | Sí (nmap, ssh-keyscan) | `<red_base> (ej. 192.168.1.0)` | Actualiza `~/.ssh/known_hosts` (+ backup) |
+| 6 | `rename_hosts_by_mac.sh` | Bash | Asigna a cada equipo activo un nombre derivado de su MAC (`PREFIJO-MAC-octeto`) y lo aplica por SSH con clave | Sí (nmap); sudo sin contraseña en los equipos | `-u USUARIO [opciones] RED_CIDR` | `./hosts_by_mac.txt` (MAC IP Hostname estado) |
 
 ---
 
@@ -171,3 +173,44 @@ python3 create_cssh_macs_dynamic.py macs_aula.txt biblioteca
 3. Escanea la red con `nmap -sn` y usa `ssh-keyscan` para añadir los fingerprints de los hosts activos.
 
 **Requisitos**: `nmap`, `ssh-keygen`, `ssh-keyscan` disponibles; permisos para escanear la red.
+
+---
+
+## rename_hosts_by_mac.sh
+
+Versión genérica del antiguo `network_scanner_v2.sh` de boca. Escanea una red, asigna
+a cada equipo un nombre de host derivado de su MAC y lo aplica por SSH.
+
+**Uso**:
+```bash
+sudo -E scripts/rename_hosts_by_mac.sh -n -u <usuario> 192.168.1.0/24   # simulación
+sudo -E scripts/rename_hosts_by_mac.sh -u <usuario> -d /opt/app 192.168.1.0/24
+```
+
+**Opciones**:
+- `-u USUARIO`: usuario SSH de los equipos (obligatorio). Debe tener `sudo` sin contraseña
+  para `hostnamectl`, `sed`, `tee` y `mkdir`.
+- `-i FICHERO_CLAVE`: clave privada SSH (por defecto, las de `~/.ssh`).
+- `-p PREFIJO`: prefijo del nombre (por defecto `host`). El nombre es
+  `PREFIJO-<MAC sin separadores>-<último octeto>`, p. ej. `host-B42E99441C9B-45`.
+- `-d DIR_REMOTO`: escribe el nombre asignado en `DIR_REMOTO/myhost` de cada equipo.
+- `-o FICHERO`: fichero de resultados (por defecto `./hosts_by_mac.txt`).
+- `-n, --dry-run`: no cambia nada en los equipos; muestra lo que haría.
+- `-h, --help`: ayuda completa.
+
+Variables de entorno equivalentes: `SSH_USER`, `SSH_KEY`, `NAME_PREFIX`, `REMOTE_DIR`, `OUTPUT_FILE`.
+
+**Qué hace**:
+1. Escanea la red con `nmap -sn`.
+2. Obtiene la MAC de cada equipo (de nmap o de la tabla ARP). Los que no tienen MAC se omiten.
+3. Entra por SSH con clave y lee su nombre actual. Si no coincide con el deseado, lo cambia
+   con `hostnamectl` y actualiza la línea `127.0.1.1` de `/etc/hosts`.
+4. Con `-d`, escribe el nombre en `DIR_REMOTO/myhost`.
+5. Escribe el fichero de resultados (se reescribe en cada ejecución).
+
+**Avisos**:
+- Modifica los equipos remotos. Usa `-n` antes de la primera ejecución real.
+- No pide ni guarda contraseñas. Si un equipo no acepta la clave, se marca como `ERROR_ssh`.
+- Los nombres que no son válidos (letras, números y guiones, máx. 63) se marcan como
+  `ERROR_nombre_no_valido` y no se tocan.
+- No borra nada en los equipos.
