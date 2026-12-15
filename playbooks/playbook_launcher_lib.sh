@@ -29,6 +29,62 @@ RUN_PLAYBOOK="${ANSIBLE_CENTER_COMMON:-$LZ_DIR/..}/scripts/run_playbook.sh"
 # y ansible usa el remote_user de ansible.cfg / ansible.cfg.local.
 LZ_USER="${ANSIBLE_REMOTE_USER:-}"
 
+# Ficheros de MACs disponibles en $ANSIBLE_CENTER_PATH/macs/.
+lz_lista_macs() {
+    local dir="${ANSIBLE_CENTER_PATH:-}/macs"
+    if [ -z "${ANSIBLE_CENTER_PATH:-}" ]; then
+        echo "  (define ANSIBLE_CENTER_PATH para ver los ficheros de MACs)"
+    elif [ ! -d "$dir" ]; then
+        echo "  (no existe $dir)"
+    else
+        find "$dir" -maxdepth 1 -name '*.txt' -printf '  %f\n' | sort
+    fi
+}
+
+# Redes de $ANSIBLE_CENTER_PATH/inventories/available_networks.json.
+lz_lista_redes() {
+    python3 -I - <<'PY'
+import os, json
+ruta = os.path.join(os.environ.get('ANSIBLE_CENTER_PATH', ''), 'inventories', 'available_networks.json')
+try:
+    redes = json.load(open(ruta))['networks']
+    for nombre, datos in redes.items():
+        print(f"  {nombre}  ({datos.get('cidr', '?')})")
+except Exception as e:
+    print(f"  (no se pudo leer {ruta}: {e})")
+PY
+}
+
+# 0 si la red es un nombre de available_networks.json o un CIDR; 1 si no.
+lz_red_valida() {
+    python3 -I - "$1" <<'PY'
+import os, sys, json, ipaddress
+red = sys.argv[1]
+ruta = os.path.join(os.environ.get('ANSIBLE_CENTER_PATH', ''), 'inventories', 'available_networks.json')
+try:
+    nombres = {n.upper() for n in json.load(open(ruta))['networks']}
+except Exception:
+    nombres = set()
+if red.upper() in nombres:
+    sys.exit(0)
+try:
+    ipaddress.ip_network(red, strict=False)
+    sys.exit(0)
+except ValueError:
+    sys.exit(1)
+PY
+}
+
+# Argumentos por defecto de ansible-playbook sin el "-u <vacío>" (se quita en launch_playbook).
+lz_args_mostrables() {
+    local -a out=(); local i
+    for ((i = 0; i < ${#LZ_ARGS[@]}; i++)); do
+        if [ "${LZ_ARGS[i]}" = "-u" ] && [ "${LZ_ARGS[i+1]-x}" = "" ]; then i=$((i + 1)); continue; fi
+        out+=("${LZ_ARGS[i]}")
+    done
+    echo "${out[*]:-<ninguno>}"
+}
+
 lz_ayuda() {
     local prog; prog="$(basename "$0")"
     cat <<EOF
@@ -38,12 +94,12 @@ Uso: $prog [opciones] [-- ARGS_DE_ANSIBLE...]
 
 Genera un inventory temporal en /tmp a partir de un fichero de MACs, lo resuelve
 a IPs escaneando la red (nmap) y ejecuta el playbook. El inventory se descarta al
-terminar. Requiere sudo -E y ANSIBLE_CENTER_PATH apuntando a ansible-center-boca.
+terminar. Requiere sudo -E y ANSIBLE_CENTER_PATH apuntando al repo de datos del centro.
 
 Opciones:
-  -m, --macs FICHERO   Fichero de MACs (por defecto en macs/ de ANSIBLE_CENTER_PATH)
-  -r, --red RED        Red a escanear: nombre de available_networks.json o CIDR
-  -l, --limit EQUIPOS  Equipos a los que limitar la ejecución (ej. lab-pc-01,lab-pc-02)
+  -m, --macs FICHERO   Fichero de MACs de macs/ de ANSIBLE_CENTER_PATH (obligatorio)
+  -r, --red RED        Red a escanear: nombre de available_networks.json o CIDR (obligatorio)
+  -l, --limit EQUIPOS  Equipos a los que limitar la ejecución (opcional, por defecto todos)
 EOF
     [ -n "${LZ_GENERICO:-}" ] && echo "  -p, --playbook RUTA  Playbook dentro de playbooks/ (ej. restart/restart.yml)"
     [ -n "${LZ_WOL:-}" ] && echo "  -B, --broadcast IP   Dirección broadcast para Wake-on-LAN (por defecto, la de la red)"
@@ -56,9 +112,18 @@ EOF
 Valores por defecto de este lanzador:
   playbook : ${LZ_PLAYBOOK:-<obligatorio: -p>}
   macs     : ${LZ_MACS:-<obligatorio: -m>}
-  red      : ${LZ_RED:-<la de createinv_macs_v4.py: MACROLAN>}
+  red      : ${LZ_RED:-<obligatorio: -r>}
   limit    : ${LZ_LIMIT:-<todos los equipos>}
-  ansible  : ${LZ_ARGS[*]:-<ninguno>}
+  ansible  : $(lz_args_mostrables)
+
+Ficheros de MACs disponibles (-m):
+EOF
+    lz_lista_macs
+    echo
+    echo "Redes disponibles (-r, de available_networks.json):"
+    lz_lista_redes
+    echo
+    cat <<EOF
 EOF
     [ -n "${LZ_SIN_ESCANEO:-}" ] && echo "  modo     : sin escaneo de red (no necesita sudo ni estar en la red del aula)"
     echo
@@ -67,8 +132,7 @@ EOF
         echo "  $prog -p restart/restart.yml -m macs_aula.txt -r RED_EJEMPLO"
         echo "  $prog -p ssh-check/ssh_check_basic.yaml -m macs_aula.txt -r RED_EJEMPLO -l lab-pc-01"
     else
-        echo "  $prog                          # valores por defecto"
-        echo "  $prog -m macs_aula.txt -r <RED>"
+        echo "  $prog -m <fichero_macs> -r <red>"
         echo "  $prog -l <equipo1>,<equipo2> -- --check --diff"
     fi
 }
@@ -117,7 +181,21 @@ launch_playbook() {
     done
 
     [ -z "$playbook" ] && { echo "❌ Falta el playbook (-p RUTA). Usa -h para ver la ayuda." >&2; return 1; }
-    [ -z "$macs" ] && { echo "❌ Falta el fichero de MACs (-m FICHERO). Usa -h para ver la ayuda." >&2; return 1; }
+    if [ -z "$macs" ]; then
+        echo "❌ Falta el fichero de MACs (-m FICHERO). Disponibles:" >&2
+        lz_lista_macs >&2
+        return 1
+    fi
+    if [ -z "$red" ]; then
+        echo "❌ Falta la red (-r RED). Redes en available_networks.json:" >&2
+        lz_lista_redes >&2
+        return 1
+    fi
+    if ! lz_red_valida "$red"; then
+        echo "❌ Red no válida: $red. Redes disponibles:" >&2
+        lz_lista_redes >&2
+        return 1
+    fi
     [ -x "$RUN_PLAYBOOK" ] || { echo "❌ No se encuentra run_playbook.sh en $RUN_PLAYBOOK (define ANSIBLE_CENTER_COMMON con la ruta de ansible-center-common)" >&2; return 1; }
 
     args=("${LZ_ARGS[@]}")
