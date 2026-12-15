@@ -155,7 +155,8 @@ REDES_DISPONIBLES, _RED_DEFAULT_NOMBRE = _localizar_redes_disponibles()
 # Red por defecto
 NETWORK = REDES_DISPONIBLES[_RED_DEFAULT_NOMBRE]
 
-ADMIN = "me.millan"
+# Usuario SSH de los equipos: ANSIBLE_REMOTE_USER (tu configuración) o "usuario".
+ADMIN = os.environ.get('ANSIBLE_REMOTE_USER') or 'usuario'
 
 
 def _determinar_directorio_salida():

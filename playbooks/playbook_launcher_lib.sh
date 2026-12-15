@@ -25,7 +25,9 @@ LZ_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # run_playbook.sh vive en el mismo repo (ansible-center-common), en scripts/.
 RUN_PLAYBOOK="${ANSIBLE_CENTER_COMMON:-$LZ_DIR/..}/scripts/run_playbook.sh"
 # Usuario remoto por defecto (se puede cambiar con ANSIBLE_REMOTE_USER).
-LZ_USER="${ANSIBLE_REMOTE_USER:-me.millan}"
+# Usuario remoto: se toma de ANSIBLE_REMOTE_USER. Si no está definida, no se pasa -u
+# y ansible usa el remote_user de ansible.cfg / ansible.cfg.local.
+LZ_USER="${ANSIBLE_REMOTE_USER:-}"
 
 lz_ayuda() {
     local prog; prog="$(basename "$0")"
@@ -119,6 +121,17 @@ launch_playbook() {
     [ -x "$RUN_PLAYBOOK" ] || { echo "❌ No se encuentra run_playbook.sh en $RUN_PLAYBOOK (define ANSIBLE_CENTER_COMMON con la ruta de ansible-center-common)" >&2; return 1; }
 
     args=("${LZ_ARGS[@]}")
+    # Sin usuario definido, quita el par "-u <vacío>" de LZ_ARGS.
+    if [ -z "$LZ_USER" ]; then
+        tmp=()
+        for ((i = 0; i < ${#args[@]}; i++)); do
+            if [ "${args[i]}" = "-u" ] && [ "${args[i+1]-unset}" = "" ]; then
+                i=$((i + 1)); continue
+            fi
+            tmp+=("${args[i]}")
+        done
+        args=("${tmp[@]}")
+    fi
     [ -n "$limit" ] && args+=(--limit "$limit")
     if [ -n "${LZ_WOL:-}" ]; then
         [ -z "$bcast" ] && [ -n "$red" ] && bcast="$(lz_broadcast_de_red "$red")"
