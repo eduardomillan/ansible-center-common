@@ -2,21 +2,10 @@
 
 Documentación detallada de todos los playbooks Ansible disponibles en este proyecto. Cada "agente" es un playbook especializado para una tarea específica de administración de sistemas.
 
-## 📑 Índice de Playbooks
+## 📑 Playbooks
 
-1. [change-hostname](#change-hostname)
-2. [create-lliurex-user](#create-lliurex-user)
-3. [klavaro-ktouch-install](#klavaro-ktouch-install)
-4. [pinta-install](#pinta-install)
-5. [poweroff](#poweroff)
-6. [restart](#restart)
-7. [ssh-check](#ssh-check)
-8. [unityhub-install](#unityhub-install)
-9. [veyon-install](#veyon-install)
-10. [wake-on-lan](#wake-on-lan)
-
-Los playbooks que son específicos de un centro (red, alias, interfaces virtuales,
-escaneo) no están aquí: viven en el repo privado de datos del centro.
+El catálogo de playbooks (qué hace cada uno y dónde está) está en [`PLAYBOOKS.md`](PLAYBOOKS.md).
+Este documento describe el uso detallado de cada grupo: variables, requisitos y ejemplos.
 
 ---
 
