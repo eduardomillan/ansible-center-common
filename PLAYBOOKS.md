@@ -8,17 +8,18 @@ Todos los comandos de ejemplo usan `-i inventories/inventory.ini`. Con los lanza
 
 ## 📑 Índice
 
-1. [change-hostname](#change-hostname)
-2. [create-lliurex-user](#create-lliurex-user)
-3. [klavaro-ktouch-install](#klavaro-ktouch-install)
-4. [pinta-install](#pinta-install)
-5. [poweroff](#poweroff)
-6. [restart](#restart)
-7. [ssh-check](#ssh-check)
-8. [unityhub-install](#unityhub-install)
-9. [veyon-install](#veyon-install)
-10. [wake-on-lan](#wake-on-lan)
-11. [Ficheros de apoyo](#ficheros-de-apoyo)
+1. [Lanzadores de playbooks](#lanzadores-de-playbooks)
+2. [change-hostname](#change-hostname)
+3. [create-lliurex-user](#create-lliurex-user)
+4. [klavaro-ktouch-install](#klavaro-ktouch-install)
+5. [pinta-install](#pinta-install)
+6. [poweroff](#poweroff)
+7. [restart](#restart)
+8. [ssh-check](#ssh-check)
+9. [unityhub-install](#unityhub-install)
+10. [veyon-install](#veyon-install)
+11. [wake-on-lan](#wake-on-lan)
+12. [Ficheros de apoyo](#ficheros-de-apoyo)
 
 ---
 
@@ -449,6 +450,53 @@ No son playbooks, pero los usan:
 - `create-lliurex-user/group_vars.yml`: variables del usuario que crea `create_user_basic.yml`.
 - `wake-on-lan/requirements.yml`: colecciones de Ansible necesarias.
 - Los `LEEME.txt` de cada carpeta: instrucciones de uso.
+
+---
+
+## Lanzadores de playbooks
+
+Los playbooks se lanzan con dos tipos de script que comparten la misma librería:
+
+- **`playbooks/playbook_launcher_lib.sh`**: librería (no se ejecuta sola). Lee las
+  opciones, genera un inventory **temporal en /tmp** a partir de un fichero de MACs y
+  lanza el playbook con `scripts/run_playbook.sh`, que borra el inventory al terminar.
+- **`playbooks/playbook_launcher.sh`**: lanzador genérico. Ejecuta **cualquier**
+  playbook de `playbooks/`; el playbook se elige con `-p`.
+- **Wrappers** (`do-*.sh`, `do_*.sh`, etc., en cada carpeta de playbook del repo de datos
+  del centro): definen su playbook y sus valores y llaman a `launch_playbook "$@"`.
+  Ver `README-PRIVADO.md` del repo de datos.
+
+**Uso del lanzador genérico**:
+```bash
+sudo -E playbooks/playbook_launcher.sh -p restart/restart.yml -m <fichero_macs> -r <red>
+sudo -E playbooks/playbook_launcher.sh -p ssh-check/ssh_check_basic.yaml -m <fichero_macs> -r <red> -l <equipo>
+```
+
+**Opciones**:
+- `-p, --playbook RUTA`: playbook dentro de `playbooks/` (solo en el lanzador genérico; obligatorio).
+- `-m, --macs FICHERO`: fichero de MACs de `macs/` de `ANSIBLE_CENTER_PATH` (obligatorio).
+- `-r, --red RED`: nombre de `inventories/available_networks.json` o CIDR (obligatorio).
+  Se usa para escanear la red y resolver las IP por MAC.
+- `-l, --limit EQUIPOS`: limita la ejecución a esos equipos (opcional, por defecto todos).
+- `--sin-escaneo`: no escanea la red; el inventory solo tiene MAC y hostname. No necesita sudo.
+- `-B, --broadcast IP`: solo en wrappers de Wake-on-LAN; si no se indica, se calcula de `-r`.
+- `-h, --help`: muestra las opciones, los valores por defecto del lanzador y los
+  ficheros de MACs y redes disponibles.
+- `-- ARGS`: todo lo que sigue se pasa tal cual a `ansible-playbook`.
+
+**Comportamiento**:
+- Si falta `-m` o `-r`, o la red no existe en `available_networks.json`, el lanzador
+  muestra las opciones válidas y termina sin ejecutar nada.
+- Con escaneo, usa `sudo -E` (nmap). Hay que tener `ANSIBLE_CENTER_PATH` definido.
+- Si `ANSIBLE_REMOTE_USER` no está definido, no se pasa `-u` a ansible.
+
+**Variables que definen los wrappers** (antes de `launch_playbook "$@"`):
+- `LZ_TITULO`, `LZ_PLAYBOOK`: título y playbook (ruta dentro de `playbooks/`).
+- `LZ_LIMIT`: límite por defecto (vacío = todos los equipos).
+- `LZ_ARGS`: argumentos por defecto de `ansible-playbook`.
+- `LZ_SIN_ESCANEO=1`, `LZ_WOL=1`, `LZ_GENERICO=1`: modos especiales (ver arriba).
+
+---
 
 ---
 
