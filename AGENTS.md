@@ -6,18 +6,17 @@ Documentación detallada de todos los playbooks Ansible disponibles en este proy
 
 1. [change-hostname](#change-hostname)
 2. [create-lliurex-user](#create-lliurex-user)
-3. [exec-remote-script](#exec-remote-script)
-4. [interfaz_virtual_boca](#interfaz_virtual_boca)
-5. [klavaro-ktouch-install](#klavaro-ktouch-install)
-6. [network-scanner](#network-scanner)
-7. [pinta-install](#pinta-install)
-8. [poweroff](#poweroff)
-9. [restart](#restart)
-10. [ssh-check](#ssh-check)
-11. [unityhub-install](#unityhub-install)
-12. [veyon-install](#veyon-install)
-13. [wake-on-lan](#wake-on-lan)
-14. [alias_mgmt_boca_off](#alias_mgmt_boca_off)
+3. [klavaro-ktouch-install](#klavaro-ktouch-install)
+4. [pinta-install](#pinta-install)
+5. [poweroff](#poweroff)
+6. [restart](#restart)
+7. [ssh-check](#ssh-check)
+8. [unityhub-install](#unityhub-install)
+9. [veyon-install](#veyon-install)
+10. [wake-on-lan](#wake-on-lan)
+
+Los playbooks que son específicos de un centro (red, alias, interfaces virtuales,
+escaneo) no están aquí: viven en el repo privado de datos del centro.
 
 ---
 
@@ -27,10 +26,9 @@ Documentación detallada de todos los playbooks Ansible disponibles en este proy
 
 **Ubicación**: `playbooks/change-hostname/`
 
-**Archivos principales**:
+**Archivos**:
 - `change_host_name.yml` - Playbook principal
-- `copy_change_hostname.yml` - Playbook alternativo
-- `do_change_host_name.sh` - Script helper
+- `ansible.cfg` - Configuración del playbook
 
 **Descripción**:
 Automatiza el cambio de hostname en máquinas Linux. Actualiza:
@@ -38,7 +36,7 @@ Automatiza el cambio de hostname en máquinas Linux. Actualiza:
 - Archivo `/etc/hosts` (sustituye el hostname anterior y fija siempre
   `127.0.1.1` al nombre nuevo, aunque `/etc/hosts` conservara el nombre de la imagen
   original o no tuviera esa línea)
-- Configuración actual del sistema
+- Configuración actual del sistema (módulo `hostname`)
 
 **Uso**:
 ```bash
@@ -56,7 +54,6 @@ ansible-playbook playbooks/change-hostname/change_host_name.yml \
 
 **Notas**:
 - Requiere reinicio para aplicar completamente en algunos casos
-- Usa `hostnamectl` para compatibilidad con systemd
 
 ---
 
@@ -65,6 +62,12 @@ ansible-playbook playbooks/change-hostname/change_host_name.yml \
 **Propósito**: Crear nuevos usuarios en máquinas LliureX
 
 **Ubicación**: `playbooks/create-lliurex-user/`
+
+**Archivos**:
+- `create_user_basic.yml` - Crea un usuario con los datos indicados
+- `create_user_like_lliurex.yml` - Crea un usuario con los mismos grupos que `lliurex`
+- `group_vars.yml` - Variables comunes
+- `LEEME.txt` - Instrucciones de uso
 
 **Descripción**:
 Automatiza la creación de usuarios locales en máquinas Linux/LliureX con:
@@ -75,12 +78,12 @@ Automatiza la creación de usuarios locales en máquinas Linux/LliureX con:
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/create-lliurex-user/main.yml \
+ansible-playbook playbooks/create-lliurex-user/create_user_basic.yml \
   -i inventories/inventory.ini \
   -e "username=nuevouser"
 ```
 
-**Variables**:
+**Variables** (`create_user_basic.yml`):
 - `username`: Nombre de usuario a crear (ej: `alumno01`)
 - `user_password`: Contraseña (opcional, puede ser vacía)
 - `sudoers`: Boolean para agregar a grupo sudo (true/false)
@@ -106,69 +109,24 @@ ansible-playbook playbooks/create-lliurex-user/create_user_like_lliurex.yml \
 
 ---
 
-## exec-remote-script
-
-**Propósito**: Ejecutar scripts personalizados en máquinas remotas
-
-**Ubicación**: `playbooks/exec-remote-script/`
-
-**Descripción**:
-Playbook flexible para ejecutar scripts bash o shell en hosts remotos. Útil para:
-- Ejecutar comandos complejos
-- Ejecutar scripts personalizados
-- Operaciones puntuales no cubiertas por otros playbooks
-
-**Uso**:
-```bash
-# Ejecutar comando directo
-ansible-playbook playbooks/exec-remote-script/main.yml \
-  -i inventories/inventory.ini \
-  -e "command='whoami'"
-
-# Ejecutar script local en remoto
-ansible-playbook playbooks/exec-remote-script/main.yml \
-  -i inventories/inventory.ini \
-  -e "script_path=/path/to/script.sh"
-```
-
-**Variables**:
-- `command`: Comando a ejecutar
-- `script_path`: Ruta del script a ejecutar
-
----
-
-## interfaz_virtual_boca
-
-**Propósito**: Configurar interfaces de red virtuales
-
-**Ubicación**: `playbooks/interfaz_virtual_boca/`
-
-**Descripción**:
-Administra la configuración de interfaces de red virtuales, útil para:
-- Crear interfaces virtuales (VLAN, bridge)
-- Configurar múltiples IPs en una interfaz
-- Gestionar configuración de red avanzada
-
-**Nota**: Específico para configuración de red educativa (BOCA - entorno de laboratorio)
-
----
-
 ## klavaro-ktouch-install
 
 **Propósito**: Instalar herramientas educativas de mecanografía
 
 **Ubicación**: `playbooks/klavaro-ktouch-install/`
 
+**Archivos**:
+- `playbook_klavaro_ktouch_install.yml` - Playbook principal
+- `ansible.cfg` - Configuración del playbook
+
 **Descripción**:
 Instala automáticamente las aplicaciones educativas:
 - **Klavaro**: Software de mecanografía avanzado
 - **KTouch**: Tutor de mecanografía para KDE
 
-Ideal para entornos educativos.
-
 **Uso**:
 ```bash
-ansible-playbook playbooks/klavaro-ktouch-install/main.yml \
+ansible-playbook playbooks/klavaro-ktouch-install/playbook_klavaro_ktouch_install.yml \
   -i inventories/inventory.ini \
   -l lab_machines
 ```
@@ -180,43 +138,24 @@ ansible-playbook playbooks/klavaro-ktouch-install/main.yml \
 
 ---
 
-## network-scanner
-
-**Propósito**: Escanear y mapear la red local
-
-**Ubicación**: `playbooks/network-scanner/`
-
-**Descripción**:
-Ejecuta escaneos de red para:
-- Descubrir hosts activos en la red
-- Identificar puertos abiertos
-- Mapear servicios disponibles
-
-**Uso**:
-```bash
-ansible-playbook playbooks/network-scanner/scan.yml \
-  -i inventories/inventory.ini \
-  -e "network_range=192.168.1.0/24"
-```
-
-**Herramientas utilizadas**:
-- `nmap` - Para escaneo de puertos
-- `ping` - Para descubrimiento de hosts
-
----
-
 ## pinta-install
 
 **Propósito**: Instalar Pinta (editor de imágenes educativo)
 
 **Ubicación**: `playbooks/pinta-install/`
 
+**Archivos**:
+- `instalar_pinta_basic.yml` - Instalación sencilla
+- `instalar_pinta_advanced.yml` - Instalación con opciones adicionales
+- `pinta-latest-install.sh` - Script auxiliar de instalación
+- `ansible.cfg` - Configuración del playbook
+
 **Descripción**:
 Instala Pinta, una herramienta educativa de edición de imágenes similar a Paint.
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/pinta-install/main.yml \
+ansible-playbook playbooks/pinta-install/instalar_pinta_basic.yml \
   -i inventories/inventory.ini
 ```
 
@@ -232,12 +171,18 @@ ansible-playbook playbooks/pinta-install/main.yml \
 
 **Ubicación**: `playbooks/poweroff/`
 
-**Descripción**:
-Apaga de forma ordenada las máquinas especificadas.
+**Archivos** (variantes según el caso):
+- `poweroff_basic.yml` - Apagado directo
+- `poweroff_delayed.yml` - Apagado con retardo
+- `poweroff_enhanced.yml` - Apagado con comprobaciones adicionales
+- `poweroff_nowait.yml` - Apagado en segundo plano, sin esperar al equipo
+- `poweroff_cancel.yml` - Cancela un apagado programado
+- `poweroff_multi_os.yml` - Apagado en equipos con varios sistemas operativos
+- `LEEME.txt` - Instrucciones de uso
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/poweroff/poweroff.yml \
+ansible-playbook playbooks/poweroff/poweroff_basic.yml \
   -i inventories/inventory.ini \
   -l machines_to_shutdown
 ```
@@ -252,19 +197,30 @@ ansible-playbook playbooks/poweroff/poweroff.yml \
 
 **Ubicación**: `playbooks/restart/`
 
-**Descripción**:
-Reinicia las máquinas remotas de forma ordenada, esperando a que se completen los servicios.
+**Archivos**:
+- `restart.yml` - Reinicio ordenado por tandas del 25 % (`serial`), con espera a que el equipo vuelva (`reboot_timeout: 600`)
+- `restart_fast.yml` - Reinicio sin esperar: lanza `shutdown -r` en segundo plano y no comprueba que el equipo vuelva
+- `LEEME.txt` - Instrucciones de uso
+- `ansible.cfg` - Configuración del playbook
 
 **Uso**:
 ```bash
 ansible-playbook playbooks/restart/restart.yml \
   -i inventories/inventory.ini
+
+# Sin esperar a que vuelvan (comprobar después con wake-on-lan/verify_boot.yml)
+ansible-playbook playbooks/restart/restart_fast.yml \
+  -i inventories/inventory.ini
 ```
 
-**Comportamiento**:
-- Notifica a usuarios conectados antes de reiniciar
-- Espera a que se completen procesos críticos
-- Registra logs de reinicio
+**Comportamiento de `restart.yml`**:
+- Muestra el tiempo de actividad (`uptime`) antes de reiniciar
+- Espera a que el equipo vuelva y responda por SSH
+- Comprueba que el puerto 22 está abierto; si no, avisa sin dar error
+
+**Comportamiento de `restart_fast.yml`**:
+- Cada ejecución reinicia los equipos; la tarea siempre se marca como cambiada
+- No hay confirmación de que hayan vuelto
 
 ---
 
@@ -307,6 +263,10 @@ ansible-playbook playbooks/ssh-check/ssh_check_advanced.yaml \
 
 **Ubicación**: `playbooks/unityhub-install/`
 
+**Archivos**:
+- `unityhub_install.yml` - Playbook principal
+- `ansible.cfg` - Configuración del playbook
+
 **Descripción**:
 Instala Unity Hub en máquinas para desarrollo de aplicaciones Unity. Útil en:
 - Laboratorios de programación
@@ -315,7 +275,7 @@ Instala Unity Hub en máquinas para desarrollo de aplicaciones Unity. Útil en:
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/unityhub-install/main.yml \
+ansible-playbook playbooks/unityhub-install/unityhub_install.yml \
   -i inventories/inventory.ini \
   -l development_machines
 ```
@@ -333,6 +293,14 @@ ansible-playbook playbooks/unityhub-install/main.yml \
 
 **Ubicación**: `playbooks/veyon-install/`
 
+**Archivos**:
+- `install_veyon_client_llx23.yml` - Instalación del cliente en equipos LliureX 23
+- `verify_veyon_client.yml` - Comprueba la instalación del cliente
+- `config_systemd_restart_veyon.yml` / `unconfig_systemd_restart_veyon.yml` - Activa o desactiva el reinicio de Veyon con systemd
+- `fix_veyon_session.yml` - Corrige la sesión de Veyon
+- `veyon_config_verify.sh` - Script auxiliar de verificación
+- `ansible.cfg` - Configuración del playbook
+
 **Descripción**:
 Instala Veyon, software de supervisión y control remoto diseñado para aulas educativas. Permite:
 - Ver pantallas de alumnos
@@ -341,7 +309,7 @@ Instala Veyon, software de supervisión y control remoto diseñado para aulas ed
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/veyon-install/main.yml \
+ansible-playbook playbooks/veyon-install/install_veyon_client_llx23.yml \
   -i inventories/inventory.ini \
   -l lab_machines
 ```
@@ -362,17 +330,22 @@ ansible-playbook playbooks/veyon-install/main.yml \
 
 **Ubicación**: `playbooks/wake-on-lan/`
 
-**Descripción**:
-Envía "paquetes mágicos" (magic packets) para encender máquinas que tengan WOL habilitado. Útil para:
-- Encender máquinas de laboratorio antes de clase
-- Automatizar encendido de equipos
-- Ahorrar energía
+**Archivos**:
+- `wake_on_lan.yml` - Encendido con WOL y comprobación posterior
+- `wake_on_lan_simple.yml` - Encendido con WOL sin comprobaciones
+- `verify_boot.yml` - Comprueba que los equipos han arrancado (estado, servicios, carga)
+- `requirements.yml` - Colecciones necesarias
+- `LEEME.txt` - Instrucciones de uso
+
+**Broadcast**: por defecto `255.255.255.255` (solo llega al mismo segmento). Para otra
+subred, indicar `-e wol_broadcast=<IP_broadcast_de_la_subred>`.
 
 **Uso**:
 ```bash
-ansible-playbook playbooks/wake-on-lan/wol.yml \
+ansible-playbook playbooks/wake-on-lan/wake_on_lan_simple.yml \
   -i inventories/inventory.ini \
-  -e "target_host=lab-pc-01"
+  -e "target_host=lab-pc-01" \
+  -e wol_broadcast=<IP_broadcast>
 ```
 
 **Variables**:
@@ -383,19 +356,6 @@ ansible-playbook playbooks/wake-on-lan/wol.yml \
 - Wake-on-LAN debe estar habilitado en BIOS
 - Host debe estar en la misma subred
 - Herramienta `wakeonlan` instalada
-
----
-
-## alias_mgmt_boca_off
-
-**Propósito**: Gestionar alias de red en configuración BOCA
-
-**Ubicación**: `playbooks/alias_mgmt_boca_off/`
-
-**Descripción**:
-Administra alias de red IP en máquinas que no están activas en BOCA (entorno de laboratorio específico).
-
-**Nota**: Playbook específico para infraestructura educativa particular
 
 ---
 
@@ -497,7 +457,9 @@ export ANSIBLE_CENTER_PATH="../ansible-center-boca"
 ### Ejecutar todos los playbooks en orden
 
 ```bash
-ansible-playbook playbooks/*/main.yml -i inventories/inventory.ini
+# Cada playbook se lanza por separado; ver la sección de cada uno arriba
+ansible-playbook playbooks/restart/restart.yml -i inventories/inventory.ini
+ansible-playbook playbooks/ssh-check/ssh_check_basic.yaml -i inventories/inventory.ini
 ```
 
 ### Ejecutar con verbosidad para debugging
@@ -541,10 +503,7 @@ ansible-playbook playbook.yml -i inventories/inventory.ini --limit 'all:!host1'
 |----------|---------|--------|--------|------|-------|
 | change-hostname | ✅ | ✅ | ✅ | ✅ | Universal |
 | create-lliurex-user | ✅ | ✅ | ✅ | ✅ | Ajustable |
-| exec-remote-script | ✅ | ✅ | ✅ | ✅ | Universal |
-| interfaz_virtual_boca | ✅ | ✅ | ✅ | ✅ | Específico |
 | klavaro-ktouch-install | ✅ | ✅ | ✅ | ⚠️ | Apt-based |
-| network-scanner | ✅ | ✅ | ✅ | ✅ | Requiere nmap |
 | pinta-install | ✅ | ✅ | ✅ | ⚠️ | Apt-based |
 | poweroff | ✅ | ✅ | ✅ | ✅ | Universal |
 | restart | ✅ | ✅ | ✅ | ✅ | Universal |
