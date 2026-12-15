@@ -1,5 +1,5 @@
 # Con contraseña por línea de comandos (recomendado)
-ansible-playbook -i ../../inventories/inventory_inf3.ini create_user_basic.yml -e "user_password=lliurex" -u me.millan -b -k --forks 20
+ansible-playbook -i ../../inventories/inventory.ini create_user_basic.yml -e "user_password=<CONTRASEÑA>" -u me.millan -b -k --forks 20
 
 # Con grupos personalizados
 ansible-playbook -i inventory playbook.yml \
