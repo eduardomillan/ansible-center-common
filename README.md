@@ -13,6 +13,7 @@ Proyecto Ansible para la gestión automatizada de máquinas Linux (LliureX) en u
   - [ansible.cfg](#ansiblecfg)
   - [Inventario](#inventario)
   - [Variable de entorno ANSIBLE_CENTER_PATH](#variable-de-entorno-ansible_center_path)
+  - [Variables de entorno](#variables-de-entorno)
 - [Playbooks Disponibles](#-playbooks-disponibles)
 - [Ejemplos de Uso](#-ejemplos-de-uso)
   - [Ejecutar un playbook específico](#ejecutar-un-playbook-específico)
@@ -197,6 +198,35 @@ Si olvidas el `-E`, el script lo detecta y te lo recuerda en el propio mensaje d
 4. Solo para las redes predefinidas: si no se encuentra `available_networks.json` en ninguno de los sitios anteriores, un pequeño conjunto embebido en el propio script, como último recurso (avisando por `stderr`). Para el fichero de MACs no hay fallback: si no se encuentra en ninguno de los sitios anteriores, el script termina con un error.
 
 `inventories/available_networks.sample.json` **no** forma parte de esta búsqueda: es solo una plantilla de ejemplo para copiar a `available_networks.json` y adaptar a tu centro, no una fuente que los scripts consulten en tiempo de ejecución. No es necesario definir `ANSIBLE_CENTER_PATH` si ejecutas los scripts dentro de tu repo privado (donde ya existen `inventories/available_networks.json` y tus ficheros de MACs).
+
+### Variables de entorno
+
+Los scripts y lanzadores leen estas variables. Ninguna es obligatoria para usar el repo público, pero cada una cambia dónde busca ficheros o qué usuario usa.
+
+| Variable | Para qué sirve | Si no está definida |
+|---|---|---|
+| `ANSIBLE_CENTER_PATH` | Raíz del repo de datos del centro (`inventories/`, `macs/`) | Se usa el propio repo (`ansible-center-common`) |
+| `ANSIBLE_REMOTE_USER` | Usuario SSH con el que se conecta a los equipos. Los inventarios generados lo escriben en `ansible_user` | Los lanzadores no pasan `-u` y ansible usa `remote_user` de `ansible.cfg` / `ansible.cfg.local`. `createinv_macs_v4.py` escribe `usuario` |
+| `ANSIBLE_CENTER_COMMON` | Raíz de `ansible-center-common`, para que los lanzadores de un repo de datos encuentren `run_playbook.sh` y la librería `playbook_launcher_lib.sh` | Se busca `ansible-center-common` como repo hermano del lanzador |
+| `ANSIBLE_CENTER_TMPDIR` | Directorio donde escribir los ficheros temporales (inventory y ClusterSSH) | Se crea un directorio nuevo `/tmp/ansible-center-XXXXXX` (modo 700) y se borra al terminar |
+
+Ejemplo para `~/.bashrc` o `~/.zshrc`:
+
+```bash
+export ANSIBLE_CENTER_PATH="$HOME/ansible-center-boca"   # repo de datos del centro
+export ANSIBLE_REMOTE_USER="usuario_ssh"                   # usuario SSH de los equipos
+```
+
+Si prefieres no usar `ANSIBLE_REMOTE_USER`, el usuario puede ir en `ansible.cfg.local` (no versionado, lo crea `setup_local_config.sh`):
+
+```ini
+[defaults]
+remote_user = usuario_ssh
+```
+
+**Con `sudo`**: `sudo` limpia el entorno, así que hay que usar `sudo -E` para que lleguen todas las variables anteriores. Lo mismo vale para `ANSIBLE_CENTER_PATH` y `ANSIBLE_REMOTE_USER`.
+
+**Relación con los lanzadores**: los lanzadores de `ansible-center-boca` usan la librería `playbooks/playbook_launcher_lib.sh` de este repo. Si `ansible-center-boca` está al lado de `ansible-center-common`, no hace falta definir `ANSIBLE_CENTER_COMMON`.
 
 ## 🎯 Playbooks Disponibles
 
