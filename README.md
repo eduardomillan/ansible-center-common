@@ -109,7 +109,7 @@ El archivo `ansible.cfg` contiene la configuración global:
 ```ini
 [defaults]
 inventory = inventory.ini
-#remote_user = me.millan
+#remote_user = usuario
 host_key_checking = False
 retry_files_enabled = False
 deprecation_warnings = False

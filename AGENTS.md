@@ -96,7 +96,7 @@ están en todos los equipos). Con `update_password: on_create` no cambia la cont
 un usuario que ya existe.
 ```bash
 ansible-playbook playbooks/create-lliurex-user/create_user_like_lliurex.yml \
-  -i inventories/inventory.ini -u me.millan --ask-become-pass \
+  -i inventories/inventory.ini -u usuario --ask-become-pass \
   -e new_user=<usuario> -e new_user_password=<contraseña>
 ```
 - `new_user`, `new_user_password`: obligatorias.

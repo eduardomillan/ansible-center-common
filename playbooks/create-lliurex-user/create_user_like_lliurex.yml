@@ -4,7 +4,7 @@
 #
 # Uso:
 #   ansible-playbook -i <inventario> create_user_like_lliurex.yml \
-#     -e new_user=genymotion -e new_user_password=... -u me.millan --ask-become-pass
+#     -e new_user=genymotion -e new_user_password=... -u usuario --ask-become-pass
 - name: Crear usuario con los mismos grupos que lliurex
   hosts: all
   become: true
