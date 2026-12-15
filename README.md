@@ -208,6 +208,7 @@ Los scripts y lanzadores leen estas variables. Ninguna es obligatoria para usar 
 | `ANSIBLE_CENTER_PATH` | Raíz del repo de datos del centro (`inventories/`, `macs/`) | Se usa el propio repo (`ansible-center-common`) |
 | `ANSIBLE_REMOTE_USER` | Usuario SSH con el que se conecta a los equipos. Los inventarios generados lo escriben en `ansible_user` | Los lanzadores no pasan `-u` y ansible usa `remote_user` de `ansible.cfg` / `ansible.cfg.local`. `createinv_macs_v4.py` escribe `usuario` |
 | `ANSIBLE_CENTER_COMMON` | Raíz de `ansible-center-common`, para que los lanzadores de un repo de datos encuentren `run_playbook.sh` y la librería `playbook_launcher_lib.sh` | Se busca `ansible-center-common` como repo hermano del lanzador |
+| `ADMIN_USER` | Usuario administrador que usan los playbooks (`admin_user` en `group_vars/all.yml`) | `admin` |
 | `ANSIBLE_CENTER_TMPDIR` | Directorio donde escribir los ficheros temporales (inventory y ClusterSSH) | Se crea un directorio nuevo `/tmp/ansible-center-XXXXXX` (modo 700) y se borra al terminar |
 
 Ejemplo para `~/.bashrc` o `~/.zshrc`:
