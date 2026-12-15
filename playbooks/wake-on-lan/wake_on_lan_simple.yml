@@ -4,7 +4,9 @@
   gather_facts: false
   become: false
   vars:
-    wol_broadcast: "192.0.2.255" # Cambia por tu broadcast address
+    # Broadcast de la subred del aula. Por defecto, broadcast limitado (solo llega en el mismo segmento).
+    # Para otra subred: -e wol_broadcast=<IP_broadcast_de_la_subred>
+    wol_broadcast: "255.255.255.255"
     wol_port: 9
 
   tasks:

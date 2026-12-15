@@ -3,7 +3,7 @@ PLAYBOOK DE EJECUCIÓN DEL "wake-on-lan"
 Requisitos previos:
 
 - Los equipos objetivo deben tener Wake-on-LAN habilitado en BIOS y en el sistema operativo
-- Configuración de red adecuada para broadcast
+- Configuración de red adecuada para broadcast. Por defecto se usa 255.255.255.255 (solo llega dentro del mismo segmento); para otra subred: `-e wol_broadcast=<IP_broadcast>`
 - Acceso SSH a los equipos (claves SSH o contraseñas)
 - Ansible instalado en la máquina controladora
 
