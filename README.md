@@ -182,9 +182,9 @@ export ANSIBLE_CENTER_PATH="$HOME/ansible-center-boca"
 ⚠️ **Importante si usas `sudo`**: estos scripts necesitan sudo para ejecutar `nmap`, pero `sudo` **limpia el entorno por defecto** y no propaga `ANSIBLE_CENTER_PATH` (ni ninguna otra variable que hayas exportado en tu shell) al proceso elevado. Usa `sudo -E` para conservarla:
 
 ```bash
-# Aunque estés en ansible-center-common y macs_inf3_alu.txt viva en
+# Aunque estés en ansible-center-common y macs_aula.txt viva en
 # ansible-center-boca/inventories/, esto funciona (nota el -E):
-sudo -E ./scripts/verifica_mac_ip_v3.py macs_inf3_alu.txt INFOR3
+sudo -E ./scripts/verifica_mac_ip_v3.py macs_aula.txt RED_EJEMPLO
 ```
 
 Si olvidas el `-E`, el script lo detecta y te lo recuerda en el propio mensaje de aviso/error.

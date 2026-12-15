@@ -38,9 +38,9 @@
 # group_vars y vault_secrets.yml reales; si no, en la raíz de este repo.
 #
 # Ejemplos:
-#   run_playbook.sh --playbook ssh-check/check.yml --inventory inventories/inventory_inf3.ini
-#   run_playbook.sh --playbook ssh-check/check.yml --macs macs_inf3_alu.txt --red INFOR3
-#   sudo -E run_playbook.sh --playbook ssh-check/check.yml --discover --red INFOR3 -- --ask-become-pass
+#   run_playbook.sh --playbook ssh-check/check.yml --inventory inventories/inventory.ini
+#   run_playbook.sh --playbook ssh-check/check.yml --macs macs_aula.txt --red RED_EJEMPLO
+#   sudo -E run_playbook.sh --playbook ssh-check/check.yml --discover --red RED_EJEMPLO -- --ask-become-pass
 
 set -u
 
@@ -65,9 +65,9 @@ Uso:
   --                Todo lo siguiente se reenvía a ansible-playbook
 
 Ejemplos:
-  run_playbook.sh --playbook ssh-check/check.yml --inventory inventories/inventory_inf3.ini
-  run_playbook.sh --playbook ssh-check/check.yml --macs macs_inf3_alu.txt --red INFOR3
-  sudo -E run_playbook.sh --playbook ssh-check/check.yml --discover --red INFOR3 -- --ask-become-pass
+  run_playbook.sh --playbook ssh-check/check.yml --inventory inventories/inventory.ini
+  run_playbook.sh --playbook ssh-check/check.yml --macs macs_aula.txt --red RED_EJEMPLO
+  sudo -E run_playbook.sh --playbook ssh-check/check.yml --discover --red RED_EJEMPLO -- --ask-become-pass
 EOF
 }
 

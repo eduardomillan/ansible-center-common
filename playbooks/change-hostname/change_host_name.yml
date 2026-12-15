@@ -23,7 +23,7 @@
         use: systemd
 
     # Se sustituye solo el nombre completo (\b...\b) y escapando caracteres
-    # especiales, para no tocar nombres que lo contengan (inf31 dentro de inf310).
+    # especiales, para no tocar nombres que lo contengan (pc1 dentro de pc10).
     - name: Update hostname in /etc/hosts
       ansible.builtin.replace:
         path: /etc/hosts

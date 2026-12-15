@@ -14,7 +14,7 @@
 #   - LOCAL         fuerza la autodetección de la red local (la red en la
 #                    que está trabajando la máquina), ignorando el JSON.
 #   - NOMBRE_RED     busca ese identificador en available_networks.json
-#                    (p. ej. WIFI_ALU, INFOR3...).
+#                    (p. ej. RED_EJEMPLO, OTRA_RED...).
 #   - CIDR           se usa directamente como red a escanear (ej. 192.168.1.0/24).
 #
 # El fichero available_networks.json se busca primero en

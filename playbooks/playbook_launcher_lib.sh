@@ -41,7 +41,7 @@ terminar. Requiere sudo -E y ANSIBLE_CENTER_PATH apuntando a ansible-center-boca
 Opciones:
   -m, --macs FICHERO   Fichero de MACs (por defecto en macs/ de ANSIBLE_CENTER_PATH)
   -r, --red RED        Red a escanear: nombre de available_networks.json o CIDR
-  -l, --limit EQUIPOS  Equipos a los que limitar la ejecución (ej. lab-pc-01,inf302)
+  -l, --limit EQUIPOS  Equipos a los que limitar la ejecución (ej. lab-pc-01,lab-pc-02)
 EOF
     [ -n "${LZ_GENERICO:-}" ] && echo "  -p, --playbook RUTA  Playbook dentro de playbooks/ (ej. restart/restart.yml)"
     [ -n "${LZ_WOL:-}" ] && echo "  -B, --broadcast IP   Dirección broadcast para Wake-on-LAN (por defecto, la de la red)"
@@ -62,11 +62,11 @@ EOF
     echo
     echo "Ejemplos:"
     if [ -n "${LZ_GENERICO:-}" ]; then
-        echo "  $prog -p restart/restart.yml -m macs_inf3_alu.txt -r INFOR3"
-        echo "  $prog -p ssh-check/ssh_check_basic.yaml -m macs_lab-pc.txt -r WIFI_ALU -l lab-pc88"
+        echo "  $prog -p restart/restart.yml -m macs_aula.txt -r RED_EJEMPLO"
+        echo "  $prog -p ssh-check/ssh_check_basic.yaml -m macs_aula.txt -r RED_EJEMPLO -l lab-pc-01"
     else
         echo "  $prog                          # valores por defecto"
-        echo "  $prog -m macs_inf2_alu.txt -r <RED>"
+        echo "  $prog -m macs_aula.txt -r <RED>"
         echo "  $prog -l <equipo1>,<equipo2> -- --check --diff"
     fi
 }

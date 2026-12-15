@@ -130,8 +130,8 @@ def _determinar_directorio_salida():
 def main():
     if len(sys.argv) < 2:
         print("Uso: python create_cssh_macs_dynamic.py archivo_macs.txt [nombre_grupo]")
-        print("Ejemplo: python create_cssh_macs_dynamic.py macs_1fpb_alu.txt")
-        print("Ejemplo: python create_cssh_macs_dynamic.py macs_1fpb_alu.txt biblioteca")
+        print("Ejemplo: python create_cssh_macs_dynamic.py macs_aula.txt")
+        print("Ejemplo: python create_cssh_macs_dynamic.py macs_aula.txt biblioteca")
         sys.exit(1)
     
     macs_file = sys.argv[1]

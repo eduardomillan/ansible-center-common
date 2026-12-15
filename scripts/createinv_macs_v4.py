@@ -31,12 +31,12 @@
 # sudo python3 createinv_macs_v3.py macs.txt
 #
 # Usar redes predefinidas
-# sudo python3 createinv_macs_v3.py macs.txt WIFI_ALU
+# sudo python3 createinv_macs_v3.py macs.txt RED_EJEMPLO
 # sudo python3 createinv_macs_v3.py macs.txt HOME
 #
 # Usar cualquier red en formato CIDR
 # sudo python3 createinv_macs_v3.py macs.txt 192.168.1.0/24
-# sudo python3 createinv_macs_v3.py macs.txt 10.252.25.0/24
+# sudo python3 createinv_macs_v3.py macs.txt 10.0.0.0/24
 # sudo python3 createinv_macs_v3.py macs.txt 172.16.0.0/16
 # sudo python3 createinv_macs_v3.py macs.txt 10.0.0.0/8
 #
@@ -379,7 +379,7 @@ def mostrar_ayuda():
         print(f"  {nombre:12} {red}", file=sys.stderr)
     print("\nEjemplos:", file=sys.stderr)
     print("  sudo python3 createinv_macs.py macs.txt", file=sys.stderr)
-    print("  sudo python3 createinv_macs.py macs.txt WIFI_ALU", file=sys.stderr)
+    print("  sudo python3 createinv_macs.py macs.txt RED_EJEMPLO", file=sys.stderr)
     print("  sudo python3 createinv_macs.py macs.txt 192.168.1.0/24", file=sys.stderr)
     print("  sudo python3 createinv_macs.py macs.txt 10.0.0.0/16", file=sys.stderr)
 

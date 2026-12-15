@@ -6,7 +6,7 @@ Documentación breve de los scripts auxiliares de `scripts/`. Son utilidades ind
 
 > - **Redes predefinidas**: los tres la leen de `available_networks.json`, buscándolo en `$ANSIBLE_CENTER_PATH/inventories/` y, si no está definida la variable o no existe ahí, en `inventories/` del propio repo (`ansible-center-common`). Si no lo encuentran en ninguno de los dos sitios: `createinv_macs_v4.py`/`verifica_mac_ip_v3.py` usan un pequeño fallback embebido en el script; `obtener_macs_ip_red.sh` en cambio autodetecta la red local de la máquina (ver su propia sección más abajo).
 
-> - **Fichero de MACs** (el argumento `macs.txt`/`archivo.txt` que le pasas): si no existe tal cual en el directorio actual, también se busca por su nombre en `$ANSIBLE_CENTER_PATH/macs/` y, por compatibilidad con repos antiguos, en `$ANSIBLE_CENTER_PATH/inventories/`; después, lo mismo en `macs/` e `inventories/` del propio repo. Así puedes ejecutar, por ejemplo, `sudo -E ./scripts/verifica_mac_ip_v3.py macs_inf3_alu.txt INFOR3` desde `ansible-center-common` aunque ese fichero viva en `ansible-center-boca/macs/`. Convención: los ficheros `macs_*.txt` van en `macs/` (hermano de `inventories/`). Para este fichero no hay fallback embebido: si no se encuentra en ningún sitio, el script termina con error.
+> - **Fichero de MACs** (el argumento `macs.txt`/`archivo.txt` que le pasas): si no existe tal cual en el directorio actual, también se busca por su nombre en `$ANSIBLE_CENTER_PATH/macs/` y, por compatibilidad con repos antiguos, en `$ANSIBLE_CENTER_PATH/inventories/`; después, lo mismo en `macs/` e `inventories/` del propio repo. Así puedes ejecutar, por ejemplo, `sudo -E ./scripts/verifica_mac_ip_v3.py macs_aula.txt RED_EJEMPLO` desde `ansible-center-common` aunque ese fichero viva en `ansible-center-boca/macs/`. Convención: los ficheros `macs_*.txt` van en `macs/` (hermano de `inventories/`). Para este fichero no hay fallback embebido: si no se encuentra en ningún sitio, el script termina con error.
 
 > - **Dónde guardan su resultado `obtener_macs_ip_red.sh` y `createinv_macs_v4.py`**: `obtener_macs_ip_red.sh` escribe `macs/macs_<RED>_temp.txt` en `$ANSIBLE_CENTER_PATH/` si la variable está definida, o en el **directorio actual** (no del repo del script) si no, creando el directorio si no existe. `createinv_macs_v4.py`, en cambio, escribe su inventory **temporal en `/tmp`** (ver más abajo): es válido solo para una ejecución y nunca se guarda en el repo (`inventory_<RED>_generated.ini`). En ambos nombres `<RED>` es `MACROLAN`/`LAN`/`LOCAL`, el nombre indicado por parámetro, o el CIDR si se pasó directamente (con `/` sustituido por `-`).
 >
@@ -65,12 +65,12 @@ Flujo recomendado de principio a fin, desde que no se conoce nada de la red hast
 ```bash
 sudo ./obtener_macs_ip_red.sh                # red automática (ver más abajo)
 sudo ./obtener_macs_ip_red.sh LOCAL          # fuerza la red local autodetectada
-sudo ./obtener_macs_ip_red.sh WIFI_ALU       # nombre de red de available_networks.json
+sudo ./obtener_macs_ip_red.sh RED_EJEMPLO       # nombre de red de available_networks.json
 sudo ./obtener_macs_ip_red.sh 192.168.1.0/24 # CIDR directo
 
 # Si usas $ANSIBLE_CENTER_PATH para que localice available_networks.json
 # en tu repo privado, recuerda sudo -E (ver nota al principio del documento):
-sudo -E ./obtener_macs_ip_red.sh INFOR3
+sudo -E ./obtener_macs_ip_red.sh RED_EJEMPLO
 ```
 
 **Comportamiento**: sin argumentos, determina la red a escanear en este orden:
@@ -82,9 +82,9 @@ sudo -E ./obtener_macs_ip_red.sh INFOR3
 Con un argumento, en cambio:
 - `LOCAL` fuerza la autodetección de la red local (paso 3 anterior), ignorando `available_networks.json` aunque exista.
 - Si tiene forma de CIDR (ej. `192.168.1.0/24`), se usa directamente como red a escanear.
-- En cualquier otro caso, se interpreta como el identificador de una red dentro de `available_networks.json` (ej. `WIFI_ALU`, `INFOR3`); si no se encuentra ahí (o no existe el fichero), el script termina con error indicándolo.
+- En cualquier otro caso, se interpreta como el identificador de una red dentro de `available_networks.json` (ej. `RED_EJEMPLO`, `RED_EJEMPLO`); si no se encuentra ahí (o no existe el fichero), el script termina con error indicándolo.
 
-En cada caso avisa por `stdout`/`stderr` de qué red ha elegido y de dónde la ha obtenido. Después ejecuta `nmap -sn` sobre esa red y, con `awk`, extrae de la salida cada MAC junto a su IP, guardando el resultado en `macs_<RED>_temp.txt` (p. ej. `macs_MACROLAN_temp.txt`, `macs_LOCAL_temp.txt`, `macs_INFOR3_temp.txt`, o `macs_192.168.1.0-24_temp.txt` si se usó un CIDR directo — el `/` se sustituye por `-` para que sea un nombre de fichero válido) dentro de un directorio `macs/`: en `$ANSIBLE_CENTER_PATH/macs/` si esa variable está definida, o en `macs/` del **directorio actual** en caso contrario (creando el directorio si no existe). Si el fichero queda vacío (ningún host de esa red devolvió MAC) lo avisa explícitamente en vez de dar un falso "✅" — normalmente indica que la red escaneada no es accesible por ARP desde esta máquina (red distinta, a través de un router), o que el script no se ejecutó con privilegios de root. Es el script más simple del conjunto; sirve como generador inicial de los ficheros `macs_*.txt` que consumen el resto de scripts.
+En cada caso avisa por `stdout`/`stderr` de qué red ha elegido y de dónde la ha obtenido. Después ejecuta `nmap -sn` sobre esa red y, con `awk`, extrae de la salida cada MAC junto a su IP, guardando el resultado en `macs_<RED>_temp.txt` (p. ej. `macs_MACROLAN_temp.txt`, `macs_LOCAL_temp.txt`, `macs_RED_EJEMPLO_temp.txt`, o `macs_192.168.1.0-24_temp.txt` si se usó un CIDR directo — el `/` se sustituye por `-` para que sea un nombre de fichero válido) dentro de un directorio `macs/`: en `$ANSIBLE_CENTER_PATH/macs/` si esa variable está definida, o en `macs/` del **directorio actual** en caso contrario (creando el directorio si no existe). Si el fichero queda vacío (ningún host de esa red devolvió MAC) lo avisa explícitamente en vez de dar un falso "✅" — normalmente indica que la red escaneada no es accesible por ARP desde esta máquina (red distinta, a través de un router), o que el script no se ejecutó con privilegios de root. Es el script más simple del conjunto; sirve como generador inicial de los ficheros `macs_*.txt` que consumen el resto de scripts.
 
 ---
 
@@ -95,7 +95,7 @@ En cada caso avisa por `stdout`/`stderr` de qué red ha elegido y de dónde la h
 **Uso**:
 ```bash
 sudo python3 createinv_macs_v4.py macs.txt                  # red por defecto (MACROLAN)
-sudo python3 createinv_macs_v4.py macs.txt WIFI_ALU          # red predefinida
+sudo python3 createinv_macs_v4.py macs.txt RED_EJEMPLO          # red predefinida
 sudo python3 createinv_macs_v4.py macs.txt 192.168.1.0/24    # red CIDR libre
 python3 createinv_macs_v4.py                                 # ver ayuda
 ```
@@ -111,7 +111,7 @@ python3 createinv_macs_v4.py                                 # ver ayuda
 - Si no encuentra la MAC en el escaneo, usa la IP original del fichero (si existe, marcando `estado=no_encontrado`) o comenta la línea.
 - Conserva los permisos del fichero de MACs original y los aplica al fichero generado.
 - El fichero de salida incluye cabecera con metadatos (red escaneada, archivo fuente).
-- Es un inventario **temporal**: se guarda como `inventory_<RED>_generated.ini` (ej. `inventory_MACROLAN_generated.ini`, `inventory_INFOR3_generated.ini`, o `inventory_192.168.1.0-24_generated.ini` si se usó un CIDR directo) en `/tmp`, en un directorio nuevo `ansible-center-XXXXXX` (modo 700; si corre bajo `sudo`, pasa a ser del usuario que lo invocó). Si `ANSIBLE_CENTER_TMPDIR` apunta a un directorio existente, usa ese (así lo hace `run_playbook.sh`, que lo crea y lo borra al salir con `trap`). Ejecutado a mano, la ruta sale en la línea `RUTA_SALIDA=...` y hay que borrarlo cuando no haga falta.
+- Es un inventario **temporal**: se guarda como `inventory_<RED>_generated.ini` (ej. `inventory_MACROLAN_generated.ini`, `inventory_RED_EJEMPLO_generated.ini`, o `inventory_192.168.1.0-24_generated.ini` si se usó un CIDR directo) en `/tmp`, en un directorio nuevo `ansible-center-XXXXXX` (modo 700; si corre bajo `sudo`, pasa a ser del usuario que lo invocó). Si `ANSIBLE_CENTER_TMPDIR` apunta a un directorio existente, usa ese (así lo hace `run_playbook.sh`, que lo crea y lo borra al salir con `trap`). Ejecutado a mano, la ruta sale en la línea `RUTA_SALIDA=...` y hay que borrarlo cuando no haga falta.
 
 ---
 
@@ -142,7 +142,7 @@ python3 verifica_mac_ip_v3.py                                      # ver ayuda
 
 **Uso**:
 ```bash
-python3 create_cssh_macs_dynamic.py macs_1fpb_alu.txt biblioteca
+python3 create_cssh_macs_dynamic.py macs_aula.txt biblioteca
 ```
 
 **Comportamiento**:
