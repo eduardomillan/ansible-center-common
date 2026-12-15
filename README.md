@@ -79,14 +79,12 @@ ansible-center-common/
 │   ├── macs_sample.txt           # Ejemplo de fichero MAC/IP/HOST para scripts/
 │   ├── vault_secrets.yml         # Credenciales encriptadas (local, NO versionado)
 │   └── misc/
-├── playbooks/                    # Colección de playbooks (ver AGENTS.md)
-│   ├── alias_mgmt_boca_off/
+├── playbooks/                    # Playbooks genéricos y lanzadores (ver PLAYBOOKS.md)
+│   ├── playbook_launcher.sh      # Lanzador genérico: -p playbook -m macs -r red
+│   ├── playbook_launcher_lib.sh  # Librería común de los lanzadores
 │   ├── change-hostname/
 │   ├── create-lliurex-user/
-│   ├── exec-remote-script/
-│   ├── interfaz_virtual_boca/
 │   ├── klavaro-ktouch-install/
-│   ├── network-scanner/
 │   ├── pinta-install/
 │   ├── poweroff/
 │   ├── restart/
@@ -231,7 +229,8 @@ remote_user = usuario_ssh
 
 ## 🎯 Playbooks Disponibles
 
-Consultar `AGENTS.md` para lista completa de playbooks y sus usos.
+Consultar `PLAYBOOKS.md` para el catálogo completo, el uso detallado de cada grupo y los lanzadores.
+`AGENTS.md` describe cómo operar el repositorio.
 
 ## 💡 Ejemplos de Uso
 
@@ -353,7 +352,7 @@ Eduardo Millán
 - Los scripts helper en `scripts/` (generación de inventarios, conversión a ClusterSSH, verificación MAC/IP) facilitan tareas comunes — ver `scripts/SCRIPTS_HOWTO.md` para la documentación de cada uno
 - Los ficheros generados por los scripts (inventory de Ansible y fichero ClusterSSH) son temporales y se escriben en `/tmp` (o en `$ANSIBLE_CENTER_TMPDIR` si está definida), nunca en el repo. `csshs/` solo conserva un ejemplo (`cssh_macs_aula_alu_sample.txt`)
 - Revisar `SAMPLES.txt` para ejemplos sueltos de invocación de `ansible-playbook`
-- Ver `AGENTS.md` para documentación detallada de cada playbook
+- Ver `PLAYBOOKS.md` para documentación detallada de cada playbook
 - Ver `SECURITY.md` para la guía completa de credenciales, Ansible Vault y autenticación SSH
 - Ver `GRAPHICAL_ENVS.md` para alternativas de interfaz gráfica (AWX, Rundeck, Semaphore, etc.)
 - Este repositorio es la parte pública/común; la configuración e inventarios reales de un centro concreto se gestionan en un repositorio privado aparte (p. ej. `ansible-center-boca`)
