@@ -359,6 +359,51 @@ ansible-playbook playbooks/wake-on-lan/wake_on_lan_simple.yml \
 
 ---
 
+## 🧭 Lanzadores de playbooks
+
+Los playbooks se lanzan con dos tipos de script que comparten la misma librería:
+
+- **`playbooks/playbook_launcher_lib.sh`**: librería (no se ejecuta sola). Lee las
+  opciones, genera un inventory **temporal en /tmp** a partir de un fichero de MACs y
+  lanza el playbook con `scripts/run_playbook.sh`, que borra el inventory al terminar.
+- **`playbooks/playbook_launcher.sh`**: lanzador genérico. Ejecuta **cualquier**
+  playbook de `playbooks/`; el playbook se elige con `-p`.
+- **Wrappers** (`do-*.sh`, `do_*.sh`, etc., en cada carpeta de playbook del repo de datos
+  del centro): definen su playbook y sus valores y llaman a `launch_playbook "$@"`.
+  Ver `README-PRIVADO.md` del repo de datos.
+
+**Uso del lanzador genérico**:
+```bash
+sudo -E playbooks/playbook_launcher.sh -p restart/restart.yml -m <fichero_macs> -r <red>
+sudo -E playbooks/playbook_launcher.sh -p ssh-check/ssh_check_basic.yaml -m <fichero_macs> -r <red> -l <equipo>
+```
+
+**Opciones**:
+- `-p, --playbook RUTA`: playbook dentro de `playbooks/` (solo en el lanzador genérico; obligatorio).
+- `-m, --macs FICHERO`: fichero de MACs de `macs/` de `ANSIBLE_CENTER_PATH` (obligatorio).
+- `-r, --red RED`: nombre de `inventories/available_networks.json` o CIDR (obligatorio).
+  Se usa para escanear la red y resolver las IP por MAC.
+- `-l, --limit EQUIPOS`: limita la ejecución a esos equipos (opcional, por defecto todos).
+- `--sin-escaneo`: no escanea la red; el inventory solo tiene MAC y hostname. No necesita sudo.
+- `-B, --broadcast IP`: solo en wrappers de Wake-on-LAN; si no se indica, se calcula de `-r`.
+- `-h, --help`: muestra las opciones, los valores por defecto del lanzador y los
+  ficheros de MACs y redes disponibles.
+- `-- ARGS`: todo lo que sigue se pasa tal cual a `ansible-playbook`.
+
+**Comportamiento**:
+- Si falta `-m` o `-r`, o la red no existe en `available_networks.json`, el lanzador
+  muestra las opciones válidas y termina sin ejecutar nada.
+- Con escaneo, usa `sudo -E` (nmap). Hay que tener `ANSIBLE_CENTER_PATH` definido.
+- Si `ANSIBLE_REMOTE_USER` no está definido, no se pasa `-u` a ansible.
+
+**Variables que definen los wrappers** (antes de `launch_playbook "$@"`):
+- `LZ_TITULO`, `LZ_PLAYBOOK`: título y playbook (ruta dentro de `playbooks/`).
+- `LZ_LIMIT`: límite por defecto (vacío = todos los equipos).
+- `LZ_ARGS`: argumentos por defecto de `ansible-playbook`.
+- `LZ_SIN_ESCANEO=1`, `LZ_WOL=1`, `LZ_GENERICO=1`: modos especiales (ver arriba).
+
+---
+
 ## 🏷️ Generación de `macs_inventari.txt` (ficheros de MACs para el inventario)
 
 **Propósito**: Documentar cómo se obtiene el fichero `macs/macs_inventari.txt`
