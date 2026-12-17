@@ -11,15 +11,16 @@ Todos los comandos de ejemplo usan `-i inventories/inventory.ini`. Con los lanza
 1. [Lanzadores de playbooks](#lanzadores-de-playbooks)
 2. [change-hostname](#change-hostname)
 3. [create-lliurex-user](#create-lliurex-user)
-4. [klavaro-ktouch-install](#klavaro-ktouch-install)
-5. [pinta-install](#pinta-install)
-6. [poweroff](#poweroff)
-7. [restart](#restart)
-8. [ssh-check](#ssh-check)
-9. [unityhub-install](#unityhub-install)
-10. [veyon-install](#veyon-install)
-11. [wake-on-lan](#wake-on-lan)
-12. [Ficheros de apoyo](#ficheros-de-apoyo)
+4. [exec-remote-script](#exec-remote-script)
+5. [klavaro-ktouch-install](#klavaro-ktouch-install)
+6. [pinta-install](#pinta-install)
+7. [poweroff](#poweroff)
+8. [restart](#restart)
+9. [ssh-check](#ssh-check)
+10. [unityhub-install](#unityhub-install)
+11. [veyon-install](#veyon-install)
+12. [wake-on-lan](#wake-on-lan)
+13. [Ficheros de apoyo](#ficheros-de-apoyo)
 
 ---
 
@@ -122,6 +123,68 @@ ansible-playbook playbooks/create-lliurex-user/create_user_like_lliurex.yml \
 - `reference_user` (por defecto `lliurex`): usuario del que se copian los grupos.
 - Si Ansible falla con `cannot import name 'environmentfilter'`, hay un `jinja2` en
   `~/.local` que choca con el de Ansible: lanzar con `PYTHONNOUSERSITE=1`.
+
+---
+
+## exec-remote-script
+
+| Playbook | Qué hace |
+|---|---|
+| `exec_remote_script.yml` | Ejecuta como root un script de la máquina de control en todos los equipos (módulo `script`: copia, ejecuta y borra). |
+
+### Uso detallado
+
+**Propósito**: Ejecutar en los equipos cualquier script local (instaladores, ajustes...)
+sin tener que escribir un playbook para cada uno.
+
+**Ubicación**: `playbooks/exec-remote-script/`
+
+**Archivos**:
+- `exec_remote_script.yml` - Playbook principal
+- `Ansible ejecutar script remoto.odt` - Propuesta original (copiaba el script a
+  `/opt/lliurex/scripts/software/` y lo dejaba allí); se mantiene solo como referencia
+
+**Descripción**:
+Usa `ansible.builtin.script`: copia el script a un directorio temporal del equipo, lo
+ejecuta con `sudo` y lo borra al terminar, así que no deja copias en los equipos. El script
+se ejecuta con su propia línea `#!` y con `DEBIAN_FRONTEND=noninteractive`, para que
+`apt` no se quede esperando una respuesta. El equipo se da por fallido si el script
+termina con un código distinto de 0.
+
+**Variables**:
+- `script_path` (obligatoria): ruta del script en la máquina de control (mejor absoluta).
+- `script_args`: argumentos del script (por defecto ninguno).
+- `script_timeout`: segundos máximos por equipo (por defecto `1800`). En Ansible 2.10 el
+  módulo `script` no admite `async` en Linux, así que el límite se aplica con
+  `setsid -w timeout` en el equipo remoto; si se agota, el equipo falla con `rc=124` y se
+  matan también los procesos hijos del script. El `setsid` es necesario: sin él, un script
+  que toque el terminal (p. ej. `apt-get` al terminar) se queda detenido por SIGTTOU.
+- `script_creates`: fichero remoto; si existe, el script no se ejecuta en ese equipo.
+
+**Uso**:
+```bash
+ansible-playbook playbooks/exec-remote-script/exec_remote_script.yml \
+  -i inventories/inventory.ini -u usuario --ask-pass --ask-become-pass \
+  -e script_path=/ruta/instalar_algo.sh
+
+# Con argumentos, más tiempo y sin repetir donde ya está instalado
+ansible-playbook playbooks/exec-remote-script/exec_remote_script.yml \
+  -i inventories/inventory.ini -u usuario --ask-pass --ask-become-pass \
+  -e script_path=/ruta/instalar_algo.sh -e "script_args='--opcion valor'" \
+  -e script_timeout=3600 -e script_creates=/usr/bin/algo
+
+# Con el lanzador genérico (inventory generado desde un fichero de MACs)
+sudo -E playbooks/playbook_launcher.sh -p exec-remote-script/exec_remote_script.yml \
+  -m <fichero_macs> -r <red> -- -u usuario --ask-pass \
+  -e script_path=/ruta/instalar_algo.sh
+```
+
+**Requisitos**:
+- Acceso sudo en los equipos
+- El script debe terminar con un código distinto de 0 cuando falla (p. ej. `set -e`)
+- Probar primero en un equipo con `--limit`
+- El ssh de Ansible asigna una pseudo-tty al script, así que stderr llega mezclado con
+  stdout
 
 ---
 
@@ -506,6 +569,7 @@ sudo -E playbooks/playbook_launcher.sh -p ssh-check/ssh_check_basic.yaml -m <fic
 |----------|---------|--------|--------|------|-------|
 | change-hostname | ✅ | ✅ | ✅ | ✅ | Universal |
 | create-lliurex-user | ✅ | ✅ | ✅ | ✅ | Ajustable |
+| exec-remote-script | ✅ | ✅ | ✅ | ✅ | Depende del script |
 | klavaro-ktouch-install | ✅ | ✅ | ✅ | ⚠️ | Apt-based |
 | pinta-install | ✅ | ✅ | ✅ | ⚠️ | Apt-based |
 | poweroff | ✅ | ✅ | ✅ | ✅ | Universal |

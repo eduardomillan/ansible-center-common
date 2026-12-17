@@ -84,6 +84,7 @@ ansible-center-common/
 │   ├── playbook_launcher_lib.sh  # Librería común de los lanzadores
 │   ├── change-hostname/
 │   ├── create-lliurex-user/
+│   ├── exec-remote-script/
 │   ├── klavaro-ktouch-install/
 │   ├── pinta-install/
 │   ├── poweroff/

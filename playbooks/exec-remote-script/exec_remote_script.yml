@@ -1,0 +1,62 @@
+---
+# Ejecuta un script local en los equipos remotos con el módulo ansible.builtin.script:
+# lo copia a un directorio temporal, lo ejecuta como root y lo borra al terminar
+# (no deja copias en los equipos).
+#
+# Variables:
+#   script_path     (obligatoria) Ruta del script en la máquina de control. Mejor absoluta.
+#   script_args     Argumentos del script (por defecto ninguno).
+#   script_timeout  Segundos máximos de ejecución en cada equipo (por defecto 1800).
+#                   En Ansible 2.10 el módulo script no admite async en Linux, así que
+#                   el límite se aplica con el comando `timeout` del equipo remoto.
+#                   Va dentro de `setsid -w`: Ansible ejecuta el script en una pseudo-tty
+#                   y, sin sesión propia, `timeout` lo deja en un grupo de procesos en
+#                   segundo plano; cuando algo toca el terminal (apt-get al terminar lo
+#                   hace) el kernel lo detiene con SIGTTOU y se queda colgado.
+#   script_creates  Fichero remoto: si existe, el script no se ejecuta en ese equipo.
+#
+# Ejemplo:
+#   ansible-playbook playbooks/exec-remote-script/exec_remote_script.yml \
+#     -i inventories/inventory.ini -e script_path=/ruta/instalar_algo.sh
+- name: Ejecutar un script local en los equipos remotos
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    script_args: ""
+    script_timeout: 1800
+    script_creates: ""
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+  tasks:
+    - name: Comprobar que se ha indicado script_path
+      ansible.builtin.assert:
+        that: script_path is defined and script_path | length > 0
+        fail_msg: "Indica el script con -e script_path=/ruta/al/script.sh"
+      run_once: true
+
+    - name: Comprobar que el script existe en la máquina de control
+      ansible.builtin.stat:
+        path: "{{ script_path | expanduser }}"
+      register: script_info
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: Parar si el script no existe
+      ansible.builtin.fail:
+        msg: "El script '{{ script_path }}' no existe en la máquina de control"
+      when: not script_info.stat.exists or script_info.stat.isdir
+      run_once: true
+
+    - name: Ejecutar el script
+      ansible.builtin.script:
+        cmd: "{{ script_path | expanduser | quote }} {{ script_args }}"
+        executable: "setsid -w timeout {{ script_timeout | int }}"
+        creates: "{{ script_creates if script_creates | length > 0 else omit }}"
+      register: resultado_script
+
+    - name: Mostrar la salida del script
+      ansible.builtin.debug:
+        msg: "{{ resultado_script.stdout_lines | default([]) }}"
